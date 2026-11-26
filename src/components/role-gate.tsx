@@ -23,7 +23,10 @@ export function RoleGate({ onSelect }: RoleGateProps) {
       <div className="pointer-events-none absolute -left-16 top-24 h-56 w-56 rounded-full bg-[#1f6b57]/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-10 bottom-24 h-48 w-48 rounded-full bg-[#c4a35a]/20 blur-3xl" />
 
-      <div className="relative z-10 mx-auto mb-6 flex w-full max-w-md justify-center">
+      <div className="relative z-10 mx-auto mb-6 flex w-full max-w-md flex-col items-center gap-2">
+        <p className="text-xs font-medium text-[#5f7a70]">
+          {t("language")} / Language
+        </p>
         <LanguageToggle />
       </div>
 

@@ -8,7 +8,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
 
   return (
     <div
-      className={`inline-flex items-center gap-1 rounded-full border border-[#1f6b57]/20 bg-white/80 p-1 shadow-sm ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-[#1f6b57]/30 bg-white p-1.5 shadow-md ${className}`}
       role="group"
       aria-label={t("language")}
     >
@@ -39,7 +39,7 @@ function LangButton({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+      className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
         active
           ? "bg-[#1f6b57] text-white"
           : "text-[#3d5c52] hover:bg-[#e7f0ea]"
