@@ -15,6 +15,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoneyInput } from "@/components/money-input";
 import { RoleSwitchBar } from "@/components/role-gate";
+import { useLocale } from "@/hooks/use-locale";
 import { formatIQD, formatMonthLabel, todayISO } from "@/lib/format";
 import { filterByDate, filterByMonth, sum } from "@/lib/calculations";
 import { COMMON_BANKS, type LedgerData, type PaymentKind } from "@/lib/types";
@@ -58,6 +59,7 @@ export function WorkerPanel({
   onAddAliExpense,
   onRemove,
 }: WorkerPanelProps) {
+  const { t, locale } = useLocale();
   const today = todayISO();
   const month = today.slice(0, 7);
 
@@ -75,18 +77,18 @@ export function WorkerPanel({
       <RoleSwitchBar role="worker" onSwitch={onSwitchRole} />
 
       <section className="animate-fade-up rounded-2xl bg-[#12352c] p-5 text-white shadow-[0_20px_50px_-28px_rgba(18,53,44,0.8)]">
-        <p className="text-sm text-white/70">ملخص اليوم</p>
+        <p className="text-sm text-white/70">{t("todaySummary")}</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div>
-            <p className="text-xs text-white/60">المدخول</p>
+            <p className="text-xs text-white/60">{t("income")}</p>
             <p className="font-heading text-xl font-semibold">
-              {formatIQD(todayIncome)}
+              {formatIQD(todayIncome, locale)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-white/60">المصاريف اليومية</p>
+            <p className="text-xs text-white/60">{t("dailyExpenses")}</p>
             <p className="font-heading text-xl font-semibold">
-              {formatIQD(todayDaily)}
+              {formatIQD(todayDaily, locale)}
             </p>
           </div>
         </div>
@@ -95,31 +97,31 @@ export function WorkerPanel({
       <Tabs defaultValue="income" className="animate-fade-up-delay w-full">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-[#e7f0ea] p-1 sm:grid-cols-4">
           <TabsTrigger value="income" className="text-xs sm:text-sm">
-            المدخول
+            {t("tabIncome")}
           </TabsTrigger>
           <TabsTrigger value="daily" className="text-xs sm:text-sm">
-            يومي
+            {t("tabDaily")}
           </TabsTrigger>
           <TabsTrigger value="monthly" className="text-xs sm:text-sm">
-            شهري
+            {t("tabMonthly")}
           </TabsTrigger>
           <TabsTrigger value="ali" className="text-xs sm:text-sm">
-            أستاذ عالي
+            {t("tabAli")}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="income" className="mt-4 space-y-4">
           <IncomeForm onSubmit={onAddIncome} />
           <EntryList
-            title="معاملات اليوم"
-            empty="لا توجد معاملات بعد"
+            title={t("todayTransactions")}
+            empty={t("noTransactions")}
             items={filterByDate(data.incomes, today).map((item) => ({
               id: item.id,
-              primary: formatIQD(item.amount),
+              primary: formatIQD(item.amount, locale),
               secondary:
                 item.kind === "cash"
-                  ? "كاش"
-                  : `بنك: ${item.bankName}${item.note ? ` — ${item.note}` : ""}`,
+                  ? t("cash")
+                  : `${t("bankPrefix")}: ${item.bankName}${item.note ? ` — ${item.note}` : ""}`,
             }))}
             onRemove={(id) => onRemove("incomes", id)}
           />
@@ -127,15 +129,15 @@ export function WorkerPanel({
 
         <TabsContent value="daily" className="mt-4 space-y-4">
           <ExpenseForm
-            submitLabel="إضافة مصروف يومي"
+            submitLabel={t("addDailyExpense")}
             onSubmit={onAddDailyExpense}
           />
           <EntryList
-            title="مصاريف اليوم"
-            empty="لا توجد مصاريف يومية"
+            title={t("todayDailyExpenses")}
+            empty={t("noDailyExpenses")}
             items={filterByDate(data.dailyExpenses, today).map((item) => ({
               id: item.id,
-              primary: formatIQD(item.amount),
+              primary: formatIQD(item.amount, locale),
               secondary: `${item.description} — ${item.location}`,
             }))}
             onRemove={(id) => onRemove("dailyExpenses", id)}
@@ -144,18 +146,19 @@ export function WorkerPanel({
 
         <TabsContent value="monthly" className="mt-4 space-y-4">
           <p className="rounded-xl bg-[#fff7e6] px-3 py-2 text-sm text-[#7a5a12]">
-            مصاريف {formatMonthLabel(month)} للتسجيل فقط — لا تدخل في حساب الربح
+            {t("monthlyNotePrefix")} {formatMonthLabel(month, locale)}{" "}
+            {t("monthlyNoteSuffix")}
           </p>
           <ExpenseForm
-            submitLabel="إضافة مصروف شهري"
+            submitLabel={t("addMonthlyExpense")}
             onSubmit={onAddMonthlyExpense}
           />
           <EntryList
-            title="مصاريف هذا الشهر"
-            empty="لا توجد مصاريف شهرية"
+            title={t("thisMonthExpenses")}
+            empty={t("noMonthlyExpenses")}
             items={filterByMonth(data.monthlyExpenses, month).map((item) => ({
               id: item.id,
-              primary: formatIQD(item.amount),
+              primary: formatIQD(item.amount, locale),
               secondary: `${item.description} — ${item.location}`,
             }))}
             onRemove={(id) => onRemove("monthlyExpenses", id)}
@@ -164,16 +167,16 @@ export function WorkerPanel({
 
         <TabsContent value="ali" className="mt-4 space-y-4">
           <ExpenseForm
-            submitLabel="إضافة مصروف أستاذ عالي"
-            descriptionPlaceholder="في ماذا دفع أستاذ عالي؟"
+            submitLabel={t("addAliExpense")}
+            descriptionPlaceholder={t("aliDescPlaceholder")}
             onSubmit={onAddAliExpense}
           />
           <EntryList
-            title="مصاريف أستاذ عالي اليوم"
-            empty="لا توجد مصاريف مسجّلة"
+            title={t("aliTodayExpenses")}
+            empty={t("noAliExpenses")}
             items={filterByDate(data.aliExpenses, today).map((item) => ({
               id: item.id,
-              primary: formatIQD(item.amount),
+              primary: formatIQD(item.amount, locale),
               secondary: `${item.description} — ${item.location}`,
             }))}
             onRemove={(id) => onRemove("aliExpenses", id)}
@@ -194,6 +197,7 @@ function IncomeForm({
     note: string;
   }) => void;
 }) {
+  const { t } = useLocale();
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<PaymentKind>("cash");
   const [bankName, setBankName] = useState("");
@@ -226,36 +230,36 @@ function IncomeForm({
       className="space-y-4 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm"
     >
       <h2 className="font-heading text-lg font-semibold text-[#12352c]">
-        تسجيل مدخول اليوم
+        {t("registerIncome")}
       </h2>
       <MoneyInput
         id="income-amount"
-        label="المبلغ"
+        label={t("amount")}
         value={amount}
         onChange={setAmount}
       />
       <div className="space-y-2">
-        <Label>طريقة الدفع</Label>
+        <Label>{t("paymentMethod")}</Label>
         <Select
           value={kind}
           onValueChange={(v) => setKind(v as PaymentKind)}
         >
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="اختر" />
+            <SelectValue placeholder={t("choose")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="cash">كاش</SelectItem>
-            <SelectItem value="bank">بنك / محفظة</SelectItem>
+            <SelectItem value="cash">{t("cash")}</SelectItem>
+            <SelectItem value="bank">{t("bankWallet")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       {kind === "bank" && (
         <div className="space-y-3">
           <div className="space-y-2">
-            <Label>اسم البنك أو المحفظة</Label>
+            <Label>{t("bankName")}</Label>
             <Select value={bankName} onValueChange={setBankName}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="اختر البنك" />
+                <SelectValue placeholder={t("chooseBank")} />
               </SelectTrigger>
               <SelectContent>
                 {COMMON_BANKS.map((bank) => (
@@ -263,7 +267,7 @@ function IncomeForm({
                     {bank}
                   </SelectItem>
                 ))}
-                <SelectItem value="__other__">آخر...</SelectItem>
+                <SelectItem value="__other__">{t("other")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -271,18 +275,18 @@ function IncomeForm({
             <Input
               value={customBank}
               onChange={(e) => setCustomBank(e.target.value)}
-              placeholder="اكتب اسم البنك"
+              placeholder={t("typeBankName")}
             />
           )}
         </div>
       )}
       <div className="space-y-2">
-        <Label htmlFor="income-note">ملاحظة (اختياري)</Label>
+        <Label htmlFor="income-note">{t("noteOptional")}</Label>
         <Input
           id="income-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="مثال: معاملة زبون"
+          placeholder={t("notePlaceholder")}
         />
       </div>
       <Button
@@ -290,7 +294,7 @@ function IncomeForm({
         className="w-full bg-[#1f6b57] text-white hover:bg-[#185445]"
       >
         <Plus className="ms-1 h-4 w-4" />
-        إضافة المعاملة
+        {t("addTransaction")}
       </Button>
     </form>
   );
@@ -298,7 +302,7 @@ function IncomeForm({
 
 function ExpenseForm({
   submitLabel,
-  descriptionPlaceholder = "في ماذا؟",
+  descriptionPlaceholder,
   onSubmit,
 }: {
   submitLabel: string;
@@ -309,6 +313,7 @@ function ExpenseForm({
     location: string;
   }) => void;
 }) {
+  const { t } = useLocale();
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
@@ -334,26 +339,26 @@ function ExpenseForm({
     >
       <MoneyInput
         id="expense-amount"
-        label="مبلغ المصروف"
+        label={t("expenseAmount")}
         value={amount}
         onChange={setAmount}
       />
       <div className="space-y-2">
-        <Label htmlFor="expense-desc">في ماذا</Label>
+        <Label htmlFor="expense-desc">{t("whatFor")}</Label>
         <Input
           id="expense-desc"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder={descriptionPlaceholder}
+          placeholder={descriptionPlaceholder ?? t("whatFor")}
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="expense-loc">مكان المصروف</Label>
+        <Label htmlFor="expense-loc">{t("expensePlace")}</Label>
         <Input
           id="expense-loc"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
-          placeholder="أين صُرف؟"
+          placeholder={t("whereSpent")}
         />
       </div>
       <Button
@@ -378,6 +383,8 @@ function EntryList({
   items: { id: string; primary: string; secondary: string }[];
   onRemove: (id: string) => void;
 }) {
+  const { t } = useLocale();
+
   return (
     <div className="space-y-3">
       <h3 className="font-heading text-base font-semibold text-[#12352c]">
@@ -406,7 +413,7 @@ function EntryList({
                 size="icon-sm"
                 onClick={() => onRemove(item.id)}
                 className="shrink-0 text-destructive"
-                aria-label="حذف"
+                aria-label={t("delete")}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

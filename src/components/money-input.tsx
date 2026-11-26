@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocale } from "@/hooks/use-locale";
 
 interface MoneyInputProps {
   id: string;
@@ -18,6 +19,8 @@ export function MoneyInput({
   onChange,
   placeholder = "0",
 }: MoneyInputProps) {
+  const { t } = useLocale();
+
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
@@ -32,7 +35,7 @@ export function MoneyInput({
           className="pe-14 text-lg"
         />
         <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-muted-foreground">
-          د.ع
+          {t("currency")}
         </span>
       </div>
     </div>

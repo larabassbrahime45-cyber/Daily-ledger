@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import { RoleSwitchBar } from "@/components/role-gate";
+import { useLocale } from "@/hooks/use-locale";
 import {
   getIncomeBySource,
   getMonthTotals,
@@ -48,79 +49,114 @@ interface OwnerPanelProps {
 }
 
 export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
+  const { t, locale, dir } = useLocale();
   const today = todayISO();
   const month = currentMonthISO();
+  const incomeKey = t("chartIncome");
+  const profitKey = t("chartProfit");
 
   const daySummaries = useMemo(() => getRecentDaySummaries(data, 14), [data]);
   const todaySummary = useMemo(
-    () => daySummaries.find((d) => d.date === today) ?? {
-      date: today,
-      income: 0,
-      dailyExpenses: 0,
-      aliExpenses: 0,
-      netProfit: 0,
-    },
+    () =>
+      daySummaries.find((d) => d.date === today) ?? {
+        date: today,
+        income: 0,
+        dailyExpenses: 0,
+        aliExpenses: 0,
+        netProfit: 0,
+      },
     [daySummaries, today],
   );
   const monthTotals = useMemo(() => getMonthTotals(data, month), [data, month]);
-  const bySource = useMemo(() => getIncomeBySource(data, month), [data, month]);
+  const bySource = useMemo(
+    () =>
+      getIncomeBySource(data, month, {
+        cash: t("cashLabel"),
+        bank: t("bankFallback"),
+      }),
+    [data, month, t],
+  );
 
   const profitChartData = daySummaries.map((d) => ({
-    label: formatDayLabel(d.date),
-    مدخول: d.income,
-    ربح: d.netProfit,
+    label: formatDayLabel(d.date, locale),
+    [incomeKey]: d.income,
+    [profitKey]: d.netProfit,
   }));
+
+  const tooltipDir = dir === "rtl" ? "rtl" : "ltr";
+  const compactAxis = (v: number) => {
+    if (locale === "ar") {
+      return v >= 1_000_000
+        ? `${Math.round(v / 1_000_000)}م`
+        : v >= 1000
+          ? `${Math.round(v / 1000)}أ`
+          : String(v);
+    }
+    return v >= 1_000_000
+      ? `${Math.round(v / 1_000_000)}M`
+      : v >= 1000
+        ? `${Math.round(v / 1000)}k`
+        : String(v);
+  };
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
       <RoleSwitchBar role="owner" onSwitch={onSwitchRole} />
 
       <section className="animate-fade-up rounded-2xl bg-[#12352c] p-5 text-white shadow-[0_20px_50px_-28px_rgba(18,53,44,0.8)]">
-        <p className="text-sm text-white/70">اليوم — {formatDayLabel(today)}</p>
+        <p className="text-sm text-white/70">
+          {t("today")} — {formatDayLabel(today, locale)}
+        </p>
         <div className="mt-4 grid grid-cols-2 gap-4">
-          <Stat label="المدخول اليومي" value={formatIQD(todaySummary.income)} />
           <Stat
-            label="الربح الصافي اليومي"
-            value={formatIQD(todaySummary.netProfit)}
+            label={t("dailyIncome")}
+            value={formatIQD(todaySummary.income, locale)}
+          />
+          <Stat
+            label={t("dailyNetProfit")}
+            value={formatIQD(todaySummary.netProfit, locale)}
             emphasize
           />
           <Stat
-            label="المصاريف اليومية"
-            value={formatIQD(todaySummary.dailyExpenses)}
+            label={t("dailyExpenses")}
+            value={formatIQD(todaySummary.dailyExpenses, locale)}
           />
           <Stat
-            label="مصاريف أستاذ عالي"
-            value={formatIQD(todaySummary.aliExpenses)}
+            label={t("aliExpenses")}
+            value={formatIQD(todaySummary.aliExpenses, locale)}
           />
         </div>
         <p className="mt-4 text-xs leading-relaxed text-white/55">
-          الربح الصافي = المدخول − المصاريف اليومية فقط. المصاريف الشهرية لا تدخل
-          في الحساب.
+          {t("profitRule")}
         </p>
       </section>
 
       <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
         <h2 className="font-heading text-lg font-semibold text-[#12352c]">
-          ملخص {formatMonthLabel(month)}
+          {t("monthSummary")} {formatMonthLabel(month, locale)}
         </h2>
         <div className="grid grid-cols-2 gap-3">
-          <MiniStat label="المدخول" value={formatIQD(monthTotals.income)} />
           <MiniStat
-            label="الربح الصافي"
-            value={formatIQD(monthTotals.netProfit)}
+            label={t("income")}
+            value={formatIQD(monthTotals.income, locale)}
           />
           <MiniStat
-            label="مصاريف يومية"
-            value={formatIQD(monthTotals.dailyExpenses)}
+            label={t("netProfit")}
+            value={formatIQD(monthTotals.netProfit, locale)}
           />
           <MiniStat
-            label="مصاريف شهرية"
-            value={formatIQD(monthTotals.monthlyExpenses)}
+            label={t("dailyExpensesShort")}
+            value={formatIQD(monthTotals.dailyExpenses, locale)}
+          />
+          <MiniStat
+            label={t("monthlyExpensesShort")}
+            value={formatIQD(monthTotals.monthlyExpenses, locale)}
             muted
+            mutedHint={t("notInCalc")}
           />
           <MiniStat
-            label="مصاريف أستاذ عالي"
-            value={formatIQD(monthTotals.aliExpenses)}
+            label={t("aliExpenses")}
+            value={formatIQD(monthTotals.aliExpenses, locale)}
             className="col-span-2"
           />
         </div>
@@ -128,32 +164,33 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
 
       <section className="animate-fade-up-delay2 space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
         <h2 className="font-heading text-lg font-semibold text-[#12352c]">
-          المدخول والربح بين الأيام
+          {t("incomeProfitByDays")}
         </h2>
         <div className="h-64 w-full" dir="ltr">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={profitChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <LineChart
+              data={profitChartData}
+              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#d5e5de" />
-              <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 10 }}
+                interval="preserveStartEnd"
+              />
               <YAxis
                 tick={{ fontSize: 10 }}
                 width={48}
-                tickFormatter={(v) =>
-                  v >= 1_000_000
-                    ? `${Math.round(v / 1_000_000)}م`
-                    : v >= 1000
-                      ? `${Math.round(v / 1000)}أ`
-                      : String(v)
-                }
+                tickFormatter={compactAxis}
               />
               <Tooltip
-                formatter={(value) => formatIQD(Number(value ?? 0))}
-                contentStyle={{ direction: "rtl", borderRadius: 12 }}
+                formatter={(value) => formatIQD(Number(value ?? 0), locale)}
+                contentStyle={{ direction: tooltipDir, borderRadius: 12 }}
               />
               <Legend />
               <Line
                 type="monotone"
-                dataKey="مدخول"
+                dataKey={incomeKey}
                 stroke="#1f6b57"
                 strokeWidth={2.5}
                 dot={{ r: 3 }}
@@ -161,7 +198,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
               />
               <Line
                 type="monotone"
-                dataKey="ربح"
+                dataKey={profitKey}
                 stroke="#c4a35a"
                 strokeWidth={2.5}
                 dot={{ r: 3 }}
@@ -173,11 +210,11 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
 
       <section className="animate-fade-up-delay2 space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
         <h2 className="font-heading text-lg font-semibold text-[#12352c]">
-          أكثر المداخيل: بنوك أم كاش؟
+          {t("incomeSourcesTitle")}
         </h2>
         {bySource.length === 0 ? (
           <p className="py-8 text-center text-sm text-[#5f7a70]">
-            لا يوجد مدخول هذا الشهر بعد
+            {t("noIncomeThisMonth")}
           </p>
         ) : (
           <>
@@ -202,8 +239,8 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(value) => formatIQD(Number(value ?? 0))}
-                    contentStyle={{ direction: "rtl", borderRadius: 12 }}
+                    formatter={(value) => formatIQD(Number(value ?? 0), locale)}
+                    contentStyle={{ direction: tooltipDir, borderRadius: 12 }}
                   />
                   <Legend />
                 </PieChart>
@@ -211,25 +248,33 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             </div>
             <div className="h-48 w-full" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={bySource} margin={{ top: 4, right: 4, left: 0, bottom: 24 }}>
+                <BarChart
+                  data={bySource}
+                  margin={{ top: 4, right: 4, left: 0, bottom: 24 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke="#d5e5de" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={50} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 11 }}
+                    interval={0}
+                    angle={-15}
+                    textAnchor="end"
+                    height={50}
+                  />
                   <YAxis
                     tick={{ fontSize: 10 }}
                     width={48}
-                    tickFormatter={(v) =>
-                      v >= 1_000_000
-                        ? `${Math.round(v / 1_000_000)}م`
-                        : v >= 1000
-                          ? `${Math.round(v / 1000)}أ`
-                          : String(v)
-                    }
+                    tickFormatter={compactAxis}
                   />
                   <Tooltip
-                    formatter={(value) => formatIQD(Number(value ?? 0))}
-                    contentStyle={{ direction: "rtl", borderRadius: 12 }}
+                    formatter={(value) => formatIQD(Number(value ?? 0), locale)}
+                    contentStyle={{ direction: tooltipDir, borderRadius: 12 }}
                   />
-                  <Bar dataKey="value" name="المدخول" radius={[8, 8, 0, 0]}>
+                  <Bar
+                    dataKey="value"
+                    name={t("chartIncomeBar")}
+                    radius={[8, 8, 0, 0]}
+                  >
                     {bySource.map((entry, index) => (
                       <Cell
                         key={entry.name}
@@ -272,11 +317,13 @@ function MiniStat({
   label,
   value,
   muted,
+  mutedHint,
   className = "",
 }: {
   label: string;
   value: string;
   muted?: boolean;
+  mutedHint?: string;
   className?: string;
 }) {
   return (
@@ -285,7 +332,7 @@ function MiniStat({
     >
       <p className={`text-xs ${muted ? "text-[#7a5a12]" : "text-[#5f7a70]"}`}>
         {label}
-        {muted ? " (لا تدخل بالحساب)" : ""}
+        {muted && mutedHint ? ` ${mutedHint}` : ""}
       </p>
       <p className="mt-1 font-heading text-base font-semibold text-[#12352c]">
         {value}

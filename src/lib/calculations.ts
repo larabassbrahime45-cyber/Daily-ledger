@@ -70,14 +70,18 @@ export function getRecentDaySummaries(data: LedgerData, days = 14): DaySummary[]
     .map((date) => getDaySummary(data, date));
 }
 
-export function getIncomeBySource(data: LedgerData, month?: string) {
+export function getIncomeBySource(
+  data: LedgerData,
+  month?: string,
+  labels: { cash: string; bank: string } = { cash: "كاش", bank: "بنك" },
+) {
   const rows = month
     ? data.incomes.filter((i) => i.date.startsWith(month))
     : data.incomes;
 
   const map = new Map<string, number>();
   for (const row of rows) {
-    const key = row.kind === "cash" ? "كاش" : row.bankName || "بنك";
+    const key = row.kind === "cash" ? labels.cash : row.bankName || labels.bank;
     map.set(key, (map.get(key) ?? 0) + row.amount);
   }
 
