@@ -1,13 +1,13 @@
 {
-  "name": "دفتر الحساب اليومي",
-  "short_name": "دفتر الحساب",
-  "description": "تسجيل المداخيل والمصاريف للمالك والعامل",
+  "name": "Daily Ledger",
+  "short_name": "Ledger",
+  "description": "Track income and expenses for owner and worker",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#eef5f1",
   "theme_color": "#12352c",
-  "lang": "ar",
-  "dir": "rtl",
+  "lang": "en",
+  "dir": "ltr",
   "icons": [
     {
       "src": "/icon-192.png",

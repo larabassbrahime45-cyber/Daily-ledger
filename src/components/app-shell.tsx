@@ -7,7 +7,7 @@ import { RoleGate } from "@/components/role-gate";
 import { WorkerPanel } from "@/components/worker-panel";
 
 function AppContent() {
-  const { t, ready: localeReady } = useLocale();
+  const { t } = useLocale();
   const {
     ready,
     role,
@@ -20,7 +20,7 @@ function AppContent() {
     removeItem,
   } = useLedger();
 
-  if (!ready || !localeReady) {
+  if (!ready) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#eef5f1] text-[#1f6b57]">
         {t("loading")}

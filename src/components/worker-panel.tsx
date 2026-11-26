@@ -18,7 +18,7 @@ import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
 import { formatIQD, formatMonthLabel, todayISO } from "@/lib/format";
 import { filterByDate, filterByMonth, sum } from "@/lib/calculations";
-import { COMMON_BANKS, type LedgerData, type PaymentKind } from "@/lib/types";
+import type { LedgerData, PaymentKind } from "@/lib/types";
 
 interface WorkerPanelProps {
   data: LedgerData;
@@ -201,27 +201,24 @@ function IncomeForm({
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<PaymentKind>("cash");
   const [bankName, setBankName] = useState("");
-  const [customBank, setCustomBank] = useState("");
   const [note, setNote] = useState("");
-
-  const resolvedBank =
-    bankName === "__other__" ? customBank.trim() : bankName;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
+    const trimmedBank = bankName.trim();
     if (!value || value <= 0) return;
-    if (kind === "bank" && !resolvedBank) return;
+    if (kind === "bank" && !trimmedBank) return;
 
     onSubmit({
       amount: value,
       kind,
-      bankName: kind === "bank" ? resolvedBank : "",
+      bankName: kind === "bank" ? trimmedBank : "",
       note: note.trim(),
     });
     setAmount("");
     setNote("");
-    setCustomBank("");
+    setBankName("");
   }
 
   return (
@@ -254,30 +251,15 @@ function IncomeForm({
         </Select>
       </div>
       {kind === "bank" && (
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <Label>{t("bankName")}</Label>
-            <Select value={bankName} onValueChange={setBankName}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={t("chooseBank")} />
-              </SelectTrigger>
-              <SelectContent>
-                {COMMON_BANKS.map((bank) => (
-                  <SelectItem key={bank} value={bank}>
-                    {bank}
-                  </SelectItem>
-                ))}
-                <SelectItem value="__other__">{t("other")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {bankName === "__other__" && (
-            <Input
-              value={customBank}
-              onChange={(e) => setCustomBank(e.target.value)}
-              placeholder={t("typeBankName")}
-            />
-          )}
+        <div className="space-y-2">
+          <Label htmlFor="bank-name">{t("bankName")}</Label>
+          <Input
+            id="bank-name"
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            placeholder={t("typeBankName")}
+            autoComplete="off"
+          />
         </div>
       )}
       <div className="space-y-2">

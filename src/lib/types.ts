@@ -52,14 +52,3 @@ export const EMPTY_LEDGER: LedgerData = {
   monthlyExpenses: [],
   aliExpenses: [],
 };
-
-export const COMMON_BANKS = [
-  "مصرف الرافدين",
-  "مصرف الرشيد",
-  "البنك الأهلي العراقي",
-  "بنك بغداد",
-  "المصرف العراقي للتجارة",
-  "كي كارد",
-  "زين كاش",
-  "آسيا حوالة",
-];

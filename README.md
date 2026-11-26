@@ -1,48 +1,46 @@
-# دفتر الحساب اليومي
+# Daily Ledger
 
-تطبيق ويب للجوال لتسجيل مداخيل ومصاريف العمل بين **العامل** و**المالك**.
+Mobile-friendly web app to track business income and expenses between **Worker** and **Owner**.
 
-## ماذا يفعل؟
+## What it does
 
-عند الفتح تختار دورك:
+On open, choose your role:
 
-### العامل
-- تسجيل مدخول كل معاملة (كاش أو بنك) مع المبلغ
-- جدول مصاريف يومية قابل للزيادة (المبلغ، في ماذا، المكان)
-- مصاريف شهرية للتسجيل فقط
-- مصاريف التي دفعها أستاذ عالي
+### Worker
+- Log each income transaction (cash or bank name you type yourself)
+- Growing daily expense list (amount, what for, place)
+- Monthly expenses for logging only
+- Expenses paid by Professor Ali
 
-### المالك
-- المدخول اليومي والربح الصافي اليومي
-- المصاريف اليومية ومصاريف أستاذ عالي
-- المصاريف الشهرية (للعرض فقط — **لا تدخل في حساب الربح**)
-- رسم بياني للمدخول والربح بين الأيام
-- رسم بياني لأكثر المداخيل من البنوك أو الكاش
+### Owner
+- Daily income and daily net profit
+- Daily expenses and Professor Ali expenses
+- Monthly expenses (display only — **not included in profit**)
+- Chart of income and profit across days
+- Chart of income by banks vs cash
 
-> **قاعدة الحساب:** الربح الصافي = المدخول − المصاريف اليومية فقط.
+> **Rule:** Net profit = income − daily expenses only.
 
-البيانات تُحفظ محلياً في المتصفح (localStorage) على الجهاز نفسه.
+Data is stored locally in the browser (localStorage) on this device. The interface is English.
 
-يمكنك التبديل بين **العربية** و**English** من أعلى شاشة الدخول أو من شريط الدور.
-
-## التشغيل محلياً
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-ثم افتح العنوان الذي يظهر في الطرفية (المنفذ الافتراضي `3847`).
+Then open the URL shown in the terminal (default port `3847`).
 
-للإنتاج:
+For production:
 
 ```bash
 npm run build
 npm start
 ```
 
-## إضافة التطبيق لشاشة الهاتف
+## Add to phone home screen
 
-1. افتح الرابط في متصفح الهاتف (Safari أو Chrome)
-2. اختر **إضافة إلى الشاشة الرئيسية** / **Add to Home Screen**
-3. يظهر كتطبيق مستقل بملء الشاشة
+1. Open the link in Safari or Chrome on your phone
+2. Choose **Add to Home Screen**
+3. It opens like a standalone app
