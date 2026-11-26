@@ -1,0 +1,107 @@
+import type { LedgerData } from "./types";
+
+export interface DaySummary {
+  date: string;
+  income: number;
+  dailyExpenses: number;
+  aliExpenses: number;
+  /** الربح الصافي = المدخول − المصاريف اليومية فقط (بدون الشهرية) */
+  netProfit: number;
+}
+
+export function sum(values: number[]) {
+  return values.reduce((acc, n) => acc + n, 0);
+}
+
+export function filterByDate<T extends { date: string }>(items: T[], date: string) {
+  return items.filter((item) => item.date === date);
+}
+
+export function filterByMonth<T extends { date?: string; month?: string }>(
+  items: T[],
+  month: string,
+) {
+  return items.filter((item) => {
+    if (item.month) return item.month === month;
+    if (item.date) return item.date.startsWith(month);
+    return false;
+  });
+}
+
+export function getDaySummary(data: LedgerData, date: string): DaySummary {
+  const income = sum(filterByDate(data.incomes, date).map((i) => i.amount));
+  const dailyExpenses = sum(
+    filterByDate(data.dailyExpenses, date).map((e) => e.amount),
+  );
+  const aliExpenses = sum(
+    filterByDate(data.aliExpenses, date).map((e) => e.amount),
+  );
+  return {
+    date,
+    income,
+    dailyExpenses,
+    aliExpenses,
+    netProfit: income - dailyExpenses,
+  };
+}
+
+export function getRecentDaySummaries(data: LedgerData, days = 14): DaySummary[] {
+  const dates = new Set<string>();
+  for (const item of [
+    ...data.incomes,
+    ...data.dailyExpenses,
+    ...data.aliExpenses,
+  ]) {
+    dates.add(item.date);
+  }
+
+  const today = new Date();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const offset = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - offset * 60_000);
+    dates.add(local.toISOString().slice(0, 10));
+  }
+
+  return [...dates]
+    .sort()
+    .slice(-days)
+    .map((date) => getDaySummary(data, date));
+}
+
+export function getIncomeBySource(data: LedgerData, month?: string) {
+  const rows = month
+    ? data.incomes.filter((i) => i.date.startsWith(month))
+    : data.incomes;
+
+  const map = new Map<string, number>();
+  for (const row of rows) {
+    const key = row.kind === "cash" ? "كاش" : row.bankName || "بنك";
+    map.set(key, (map.get(key) ?? 0) + row.amount);
+  }
+
+  return [...map.entries()]
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+}
+
+export function getMonthTotals(data: LedgerData, month: string) {
+  const incomes = filterByMonth(data.incomes, month);
+  const dailyExpenses = filterByMonth(data.dailyExpenses, month);
+  const monthlyExpenses = data.monthlyExpenses.filter((e) => e.month === month);
+  const aliExpenses = filterByMonth(data.aliExpenses, month);
+
+  const income = sum(incomes.map((i) => i.amount));
+  const daily = sum(dailyExpenses.map((e) => e.amount));
+  const monthly = sum(monthlyExpenses.map((e) => e.amount));
+  const ali = sum(aliExpenses.map((e) => e.amount));
+
+  return {
+    income,
+    dailyExpenses: daily,
+    monthlyExpenses: monthly,
+    aliExpenses: ali,
+    netProfit: income - daily,
+  };
+}
