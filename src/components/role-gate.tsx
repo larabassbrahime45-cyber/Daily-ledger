@@ -26,7 +26,6 @@ export function RoleGate({ onSelect }: RoleGateProps) {
           <h1 className="font-heading text-4xl font-bold leading-tight text-[#12352c]">
             {t("whoEnters")}
           </h1>
-          <p className="text-base text-[#3d5c52]">{t("chooseRole")}</p>
         </header>
 
         <div className="animate-fade-up-delay grid gap-4">
@@ -41,9 +40,6 @@ export function RoleGate({ onSelect }: RoleGateProps) {
             <span className="flex-1">
               <span className="block font-heading text-xl font-semibold text-[#12352c]">
                 {t("worker")}
-              </span>
-              <span className="mt-1 block text-sm text-[#4d6b60]">
-                {t("workerDesc")}
               </span>
             </span>
           </button>
@@ -60,16 +56,9 @@ export function RoleGate({ onSelect }: RoleGateProps) {
               <span className="block font-heading text-xl font-semibold">
                 {t("owner")}
               </span>
-              <span className="mt-1 block text-sm text-white/75">
-                {t("ownerDesc")}
-              </span>
             </span>
           </button>
         </div>
-
-        <p className="animate-fade-up-delay2 text-center text-xs text-[#5f7a70]">
-          {t("dataLocalOnly")}
-        </p>
       </div>
     </div>
   );

@@ -126,9 +126,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             value={formatIQD(todaySummary.aliExpenses, locale)}
           />
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-white/55">
-          {t("profitRule")}
-        </p>
       </section>
 
       <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
