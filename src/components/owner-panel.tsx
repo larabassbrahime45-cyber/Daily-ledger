@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Download } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -16,6 +17,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Button } from "@/components/ui/button";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
 import {
@@ -23,6 +25,10 @@ import {
   getMonthTotals,
   getRecentDaySummaries,
 } from "@/lib/calculations";
+import {
+  buildTodaySummaryText,
+  downloadTextFile,
+} from "@/lib/download-summary";
 import {
   currentMonthISO,
   formatDayLabel,
@@ -121,11 +127,35 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             label={t("dailyExpenses")}
             value={formatIQD(todaySummary.dailyExpenses, locale)}
           />
-          <Stat
-            label={t("aliExpenses")}
-            value={formatIQD(todaySummary.aliExpenses, locale)}
-          />
         </div>
+      </section>
+
+      <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
+        <h2 className="font-heading text-lg font-semibold text-[#12352c]">
+          {t("downloadTodayTitle")}
+        </h2>
+        <p className="text-sm text-[#5f7a70]">{t("downloadTodayHint")}</p>
+        <Button
+          type="button"
+          className="w-full bg-[#1f6b57] text-white hover:bg-[#185445]"
+          onClick={() => {
+            const content = buildTodaySummaryText(data, today, locale, {
+              title: t("downloadTodayTitle"),
+              income: t("dailyIncome"),
+              dailyExpenses: t("dailyExpenses"),
+              netProfit: t("dailyNetProfit"),
+              incomeLines: t("summaryIncomeLines"),
+              dailyLines: t("summaryDailyLines"),
+              aliLines: t("summaryAliLines"),
+              cash: t("cash"),
+              bank: t("bankPrefix"),
+            });
+            downloadTextFile(`${t("summaryFileName")}-${today}.txt`, content);
+          }}
+        >
+          <Download className="ms-1 h-4 w-4" />
+          {t("downloadTodaySummary")}
+        </Button>
       </section>
 
       <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
@@ -154,6 +184,8 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           <MiniStat
             label={t("aliExpenses")}
             value={formatIQD(monthTotals.aliExpenses, locale)}
+            muted
+            mutedHint={t("notInCalc")}
             className="col-span-2"
           />
         </div>

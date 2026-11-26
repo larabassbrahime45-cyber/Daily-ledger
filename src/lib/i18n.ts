@@ -79,6 +79,13 @@ const ar = {
   bankFallback: "بنك",
   currency: "د.ع",
   choose: "اختر",
+  downloadTodaySummary: "تحميل ملخص اليوم",
+  downloadTodayTitle: "ملخص اليوم",
+  downloadTodayHint: "حمّل ملفاً فيه مدخول اليوم والمصاريف والربح الصافي",
+  summaryIncomeLines: "تفاصيل المدخول",
+  summaryDailyLines: "تفاصيل المصاريف اليومية",
+  summaryAliLines: "مصاريف أستاذ عالي (لا تدخل بالحساب)",
+  summaryFileName: "ملخص-اليوم",
 } as const;
 
 const en: { [K in keyof typeof ar]: string } = {
@@ -158,6 +165,13 @@ const en: { [K in keyof typeof ar]: string } = {
   bankFallback: "Bank",
   currency: "IQD",
   choose: "Choose",
+  downloadTodaySummary: "Download today's summary",
+  downloadTodayTitle: "Today's summary",
+  downloadTodayHint: "Download a file with today's income, expenses, and net profit",
+  summaryIncomeLines: "Income details",
+  summaryDailyLines: "Daily expense details",
+  summaryAliLines: "Professor Ali expenses (not in calculation)",
+  summaryFileName: "today-summary",
 };
 
 export type TranslationKey = keyof typeof ar;

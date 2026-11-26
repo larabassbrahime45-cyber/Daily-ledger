@@ -5,7 +5,7 @@ export interface DaySummary {
   income: number;
   dailyExpenses: number;
   aliExpenses: number;
-  /** الربح الصافي = المدخول − المصاريف اليومية فقط (بدون الشهرية) */
+  /** Net profit = income − daily expenses only (monthly + Ali excluded) */
   netProfit: number;
 }
 
