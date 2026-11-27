@@ -26,7 +26,7 @@ The interface is English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily,
 
 Ledger records live in **Supabase Postgres**. The browser never talks to Supabase directly and never receives project URL or keys.
 
-- API routes under `/api/ledger/*` (works for public shared links; Cursor identity used when present)
+- Authenticated API routes under `/api/ledger/*` (verified Cursor identity required)
 - Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
 - Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
 - Schema is applied automatically by the server when the DB password is configured
