@@ -14,6 +14,7 @@ function isSupabaseHost(connectionString: string) {
   );
 }
 
+/** Prefer the project's known shared-pooler region, then common fallbacks. */
 const POOLER_REGIONS = [
   "eu-central-1",
   "eu-west-1",
@@ -26,11 +27,19 @@ const POOLER_REGIONS = [
 
 function connectionAttempts(ref: string, password: string) {
   const encoded = encodeURIComponent(password);
-  // Pooler only — direct db.* hosts are often IPv6-only / ENOTFOUND on app hosts.
-  return POOLER_REGIONS.map(
-    (region) =>
+  const urls: string[] = [];
+  // Shared pooler (session) uses 5432; transaction pooler uses 6543.
+  for (const region of POOLER_REGIONS) {
+    urls.push(
+      `postgresql://postgres.${ref}:${encoded}@aws-0-${region}.pooler.supabase.com:5432/postgres`,
+    );
+  }
+  for (const region of POOLER_REGIONS) {
+    urls.push(
       `postgresql://postgres.${ref}:${encoded}@aws-0-${region}.pooler.supabase.com:6543/postgres`,
-  );
+    );
+  }
+  return urls;
 }
 
 async function applyWith(connectionString: string, relaxTls: boolean) {
