@@ -9,6 +9,7 @@ function canUseStorage() {
   return typeof window !== "undefined" && !!window.localStorage;
 }
 
+/** Read any pre-Supabase local copy once for one-time migration. */
 export function loadLedger(): LedgerData {
   if (!canUseStorage()) return EMPTY_LEDGER;
   try {
@@ -26,9 +27,9 @@ export function loadLedger(): LedgerData {
   }
 }
 
-export function saveLedger(data: LedgerData) {
+export function clearLocalLedger() {
   if (!canUseStorage()) return;
-  localStorage.setItem(LEDGER_KEY, JSON.stringify(data));
+  localStorage.removeItem(LEDGER_KEY);
 }
 
 export function loadRole(): Role | null {

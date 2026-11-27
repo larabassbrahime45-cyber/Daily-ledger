@@ -10,6 +10,7 @@ function AppContent() {
   const { t } = useLocale();
   const {
     ready,
+    syncError,
     role,
     setRole,
     data,
@@ -32,9 +33,19 @@ function AppContent() {
     return <RoleGate onSelect={setRole} />;
   }
 
+  const banner = syncError ? (
+    <div className="mx-auto w-full max-w-lg px-4 pt-4">
+      <p className="rounded-2xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+        Sync: {syncError}
+      </p>
+    </div>
+  ) : null;
+
   if (role === "worker") {
     return (
-      <WorkerPanel
+      <>
+        {banner}
+        <WorkerPanel
           data={data}
           onSwitchRole={() => setRole(null)}
           onAddIncome={addIncome}
@@ -43,10 +54,16 @@ function AppContent() {
           onAddAliExpense={addAliExpense}
           onRemove={removeItem}
         />
+      </>
     );
   }
 
-  return <OwnerPanel data={data} onSwitchRole={() => setRole(null)} />;
+  return (
+    <>
+      {banner}
+      <OwnerPanel data={data} onSwitchRole={() => setRole(null)} />
+    </>
+  );
 }
 
 export function AppShell() {

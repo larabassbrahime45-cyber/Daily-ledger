@@ -25,18 +25,17 @@ Data is stored locally in the browser (localStorage) on this device. The interfa
 
 ## Supabase
 
-The app is wired to Supabase via `@supabase/ssr`:
+Ledger records (income, daily/monthly/Ali expenses) are stored in **Supabase Postgres** and synced live with Realtime.
 
 - Browser client: `src/utils/supabase/client.ts`
 - Server client: `src/utils/supabase/server.ts`
 - Session refresh proxy: `src/proxy.ts` (Next.js 16)
+- Schema: `supabase/migrations/001_ledger.sql`
+- Setup route (applies migration): `POST /api/setup` — needs `SUPABASE_DB_PASSWORD`
 
-Copy `.env.example` to `.env.local` and set:
+Public URL/key live in `.env.public`. For local overrides copy `.env.example` to `.env.local`.
 
-```bash
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
-```
+To create tables once: add the database password, then open `/api/setup` or let the app call it on launch.
 
 ## Run locally
 

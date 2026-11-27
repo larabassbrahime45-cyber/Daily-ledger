@@ -34,29 +34,29 @@ interface WorkerPanelProps {
     bankName: string;
     note: string;
     date: string;
-  }) => void;
+  }) => void | Promise<void>;
   onAddDailyExpense: (input: {
     amount: number;
     description: string;
     location: string;
     date: string;
-  }) => void;
+  }) => void | Promise<void>;
   onAddMonthlyExpense: (input: {
     amount: number;
     description: string;
     location: string;
     month: string;
-  }) => void;
+  }) => void | Promise<void>;
   onAddAliExpense: (input: {
     amount: number;
     description: string;
     location: string;
     date: string;
-  }) => void;
+  }) => void | Promise<void>;
   onRemove: (
     kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
     id: string,
-  ) => void;
+  ) => void | Promise<void>;
 }
 
 export function WorkerPanel({
@@ -244,14 +244,14 @@ function IncomeForm({
   const [note, setNote] = useState("");
   const [date, setDate] = useState(todayISO());
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
     const trimmedBank = bankName.trim();
     if (!value || value <= 0 || !date) return;
     if (kind === "bank" && !trimmedBank) return;
 
-    onSubmit({
+    await onSubmit({
       amount: value,
       kind,
       bankName: kind === "bank" ? trimmedBank : "",
@@ -364,12 +364,12 @@ function ExpenseForm({
     mode === "month" ? todayISO().slice(0, 7) : todayISO(),
   );
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
     if (!value || value <= 0 || !description.trim() || !location.trim() || !date)
       return;
-    onSubmit({
+    await onSubmit({
       amount: value,
       description: description.trim(),
       location: location.trim(),
@@ -442,7 +442,7 @@ function EntryList({
   title: string;
   empty: string;
   items: { id: string; primary: string; secondary: string }[];
-  onRemove: (id: string) => void;
+  onRemove: (id: string) => void | Promise<void>;
 }) {
   const { t } = useLocale();
 
@@ -472,7 +472,7 @@ function EntryList({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => onRemove(item.id)}
+                onClick={() => void onRemove(item.id)}
                 className="shrink-0 border-[#ff453a]/40 bg-[#2c2c2e] text-[#ff453a] hover:bg-[#3a2020]"
                 aria-label={t("delete")}
               >
