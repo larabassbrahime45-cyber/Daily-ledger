@@ -7,13 +7,6 @@ let ensured = false;
 let lastFailure: string | null = null;
 let workingConnectionString: string | null = null;
 
-function isSupabaseHost(connectionString: string) {
-  return (
-    connectionString.includes(".supabase.co") ||
-    connectionString.includes(".pooler.supabase.com")
-  );
-}
-
 /** Prefer the project's known shared-pooler region, then common fallbacks. */
 const POOLER_REGIONS = [
   "eu-central-1",
@@ -42,10 +35,10 @@ function connectionAttempts(ref: string, password: string) {
   return urls;
 }
 
-async function applyWith(connectionString: string, relaxTls: boolean) {
+async function applyWith(connectionString: string) {
   const client = new pg.Client({
     connectionString,
-    ssl: { rejectUnauthorized: !relaxTls },
+    ssl: { rejectUnauthorized: true },
     connectionTimeoutMillis: 5_000,
   });
   try {
@@ -79,14 +72,11 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
   }
 
   if (workingConnectionString) {
-    for (const relaxTls of [false, true]) {
-      if (relaxTls && !isSupabaseHost(workingConnectionString)) continue;
-      const reused = await applyWith(workingConnectionString, relaxTls);
-      if (reused.ok) {
-        ensured = true;
-        lastFailure = null;
-        return { ok: true };
-      }
+    const reused = await applyWith(workingConnectionString);
+    if (reused.ok) {
+      ensured = true;
+      lastFailure = null;
+      return { ok: true };
     }
     workingConnectionString = null;
   }
@@ -96,31 +86,22 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
 
   for (let i = 0; i < attempts.length; i += 3) {
     const batch = attempts.slice(i, i + 3);
-    for (const relaxTls of [false, true]) {
-      const results = await Promise.all(
-        batch.map(async (connectionString) => {
-          if (relaxTls && !isSupabaseHost(connectionString)) {
-            return {
-              connectionString,
-              ok: false as const,
-              error: "skipped",
-            };
-          }
-          const result = await applyWith(connectionString, relaxTls);
-          return { connectionString, ...result };
-        }),
-      );
-      const winner = results.find((result) => result.ok);
-      if (winner) {
-        workingConnectionString = winner.connectionString;
-        ensured = true;
-        lastFailure = null;
-        return { ok: true };
-      }
-      for (const result of results) {
-        if (!result.ok && result.error && result.error !== "skipped") {
-          lastError = result.error;
-        }
+    const results = await Promise.all(
+      batch.map(async (connectionString) => {
+        const result = await applyWith(connectionString);
+        return { connectionString, ...result };
+      }),
+    );
+    const winner = results.find((result) => result.ok);
+    if (winner) {
+      workingConnectionString = winner.connectionString;
+      ensured = true;
+      lastFailure = null;
+      return { ok: true };
+    }
+    for (const result of results) {
+      if (!result.ok && result.error) {
+        lastError = result.error;
       }
     }
   }

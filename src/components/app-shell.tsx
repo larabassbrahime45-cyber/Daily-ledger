@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AccessGate } from "@/components/access-gate";
 import { OwnerPanel } from "@/components/owner-panel";
 import { RoleGate } from "@/components/role-gate";
 import { WorkerPanel } from "@/components/worker-panel";
@@ -27,9 +28,10 @@ function saveRole(role: Role | null) {
 
 function AppContent() {
   const { t } = useLocale();
-  const [unlocked, setUnlocked] = useState(false);
+  const [bootReady, setBootReady] = useState(false);
+  const [needsAccess, setNeedsAccess] = useState(false);
+  const [urlCode, setUrlCode] = useState("");
   const [role, setRoleState] = useState<Role | null>(null);
-  const [roleReady, setRoleReady] = useState(false);
   const {
     ready,
     syncError,
@@ -39,34 +41,59 @@ function AppContent() {
     addMonthlyExpense,
     addAliExpense,
     removeItem,
-  } = useLedger(unlocked);
+  } = useLedger(bootReady && !needsAccess);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function unlock() {
+    async function boot() {
       try {
-        const url = new URL(window.location.href);
-        if (url.searchParams.has("code")) {
-          url.searchParams.delete("code");
-          window.history.replaceState({}, "", url.pathname + url.search);
+        const params = new URLSearchParams(window.location.search);
+        const codeFromLink = params.get("code")?.trim() ?? "";
+        if (codeFromLink) {
+          setUrlCode(codeFromLink);
+          const res = await fetch("/api/access", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: codeFromLink }),
+          });
+          if (res.ok) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("code");
+            window.history.replaceState({}, "", url.pathname + url.search);
+          }
         }
-        await fetch("/api/access", {
-          method: "POST",
+
+        const statusRes = await fetch("/api/access", {
           credentials: "same-origin",
         });
-      } catch {
-        // Private Cursor identity may still cover APIs.
-      } finally {
-        if (!cancelled) {
+        const status = (await statusRes.json().catch(() => ({}))) as {
+          configured?: boolean;
+          unlocked?: boolean;
+        };
+
+        if (cancelled) return;
+
+        if (status.unlocked || !status.configured) {
+          setNeedsAccess(false);
           setRoleState(loadRole());
-          setRoleReady(true);
-          setUnlocked(true);
+          setBootReady(true);
+          return;
+        }
+
+        setNeedsAccess(true);
+        setBootReady(true);
+      } catch {
+        if (!cancelled) {
+          setNeedsAccess(false);
+          setRoleState(loadRole());
+          setBootReady(true);
         }
       }
     }
 
-    void unlock();
+    void boot();
     return () => {
       cancelled = true;
     };
@@ -77,12 +104,26 @@ function AppContent() {
     setRoleState(next);
   }
 
-  if (!unlocked || !ready || !roleReady) {
+  async function onUnlocked() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("code")) {
+      url.searchParams.delete("code");
+      window.history.replaceState({}, "", url.pathname + url.search);
+    }
+    setNeedsAccess(false);
+    setRoleState(loadRole());
+  }
+
+  if (!bootReady || (!needsAccess && !ready)) {
     return (
       <div className="flex min-h-dvh items-center justify-center app-bg text-[#e8872a]">
         {t("loading")}
       </div>
     );
+  }
+
+  if (needsAccess) {
+    return <AccessGate initialCode={urlCode} onUnlocked={onUnlocked} />;
   }
 
   const banner = syncError ? (

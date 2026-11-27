@@ -5,45 +5,66 @@ import {
   accessTokenForConfiguredCode,
   hasValidAccessCookie,
   isAccessCodeConfigured,
+  verifyAccessCode,
 } from "@/lib/access";
-
-/** Mint the shared-access cookie for any visitor when LEDGER_ACCESS_CODE is set. */
-function unlockResponse(request: Request) {
-  const token = accessTokenForConfiguredCode();
-  const headers = new Headers({ "Cache-Control": "private, no-store" });
-
-  if (token) {
-    headers.append("Set-Cookie", accessCookieHeader(token, request));
-  }
-
-  return { token, headers };
-}
 
 export async function GET(request: Request) {
   const identity = await getIdentity(request);
-  const { token, headers } = unlockResponse(request);
-
   return NextResponse.json(
     {
       configured: isAccessCodeConfigured(),
-      unlocked: Boolean(
-        identity.verified || token || hasValidAccessCookie(request),
-      ),
+      unlocked: identity.verified || hasValidAccessCookie(request),
     },
-    { headers },
+    { headers: { "Cache-Control": "private, no-store" } },
   );
 }
 
 export async function POST(request: Request) {
   const identity = await getIdentity(request);
-  const { token, headers } = unlockResponse(request);
-
-  if (!token && !identity.verified) {
+  if (identity.verified) {
     return NextResponse.json(
-      { error: "Access is not configured on the server" },
+      { ok: true },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  if (!isAccessCodeConfigured()) {
+    return NextResponse.json(
+      { error: "Access code is not configured on the server" },
       { status: 503, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 
-  return NextResponse.json({ ok: true }, { headers });
+  let body: { code?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid JSON" },
+      { status: 400, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  const code = typeof body.code === "string" ? body.code.trim() : "";
+  if (!verifyAccessCode(code)) {
+    return NextResponse.json(
+      { error: "Wrong access code" },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  const token = accessTokenForConfiguredCode();
+  if (!token) {
+    return NextResponse.json(
+      { error: "Access code is not configured on the server" },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  const response = NextResponse.json(
+    { ok: true },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+  response.headers.append("Set-Cookie", accessCookieHeader(token, request));
+  return response;
 }
