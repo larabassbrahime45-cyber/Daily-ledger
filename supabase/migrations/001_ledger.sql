@@ -63,3 +63,9 @@ revoke all on public.incomes from anon, authenticated;
 revoke all on public.daily_expenses from anon, authenticated;
 revoke all on public.monthly_expenses from anon, authenticated;
 revoke all on public.ali_expenses from anon, authenticated;
+
+-- Secret/service role used by the app server must retain full access.
+grant all on table public.incomes to service_role;
+grant all on table public.daily_expenses to service_role;
+grant all on table public.monthly_expenses to service_role;
+grant all on table public.ali_expenses to service_role;

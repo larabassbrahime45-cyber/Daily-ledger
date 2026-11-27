@@ -14,6 +14,13 @@ function projectRefFromUrl(url: string) {
   }
 }
 
+function isSupabaseHost(connectionString: string) {
+  return (
+    connectionString.includes(".supabase.co") ||
+    connectionString.includes(".pooler.supabase.com")
+  );
+}
+
 const POOLER_REGIONS = [
   "eu-central-1",
   "eu-west-1",
@@ -26,21 +33,23 @@ const POOLER_REGIONS = [
 
 function connectionAttempts(ref: string, password: string) {
   const encoded = encodeURIComponent(password);
-  const urls: string[] = [
-    `postgresql://postgres:${encoded}@db.${ref}.supabase.co:5432/postgres`,
-  ];
+  const urls: string[] = [];
+  // Prefer IPv4 pooler first — direct db.* hosts are often IPv6-only.
   for (const region of POOLER_REGIONS) {
     urls.push(
       `postgresql://postgres.${ref}:${encoded}@aws-0-${region}.pooler.supabase.com:6543/postgres`,
     );
   }
+  urls.push(
+    `postgresql://postgres:${encoded}@db.${ref}.supabase.co:5432/postgres`,
+  );
   return urls;
 }
 
-async function applyWith(connectionString: string) {
+async function applyWith(connectionString: string, relaxTls: boolean) {
   const client = new pg.Client({
     connectionString,
-    ssl: { rejectUnauthorized: true },
+    ssl: { rejectUnauthorized: !relaxTls },
     connectionTimeoutMillis: 5_000,
   });
   try {
@@ -48,7 +57,10 @@ async function applyWith(connectionString: string) {
     await client.query(LEDGER_SCHEMA_SQL);
     return { ok: true as const };
   } catch (error) {
-    return { ok: false as const, error: errorMessage(error, "Schema setup failed") };
+    return {
+      ok: false as const,
+      error: errorMessage(error, "Schema setup failed"),
+    };
   } finally {
     try {
       await client.end();
@@ -72,11 +84,14 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
   }
 
   if (workingConnectionString) {
-    const reused = await applyWith(workingConnectionString);
-    if (reused.ok) {
-      ensured = true;
-      lastFailure = null;
-      return { ok: true };
+    for (const relaxTls of [false, true]) {
+      if (relaxTls && !isSupabaseHost(workingConnectionString)) continue;
+      const reused = await applyWith(workingConnectionString, relaxTls);
+      if (reused.ok) {
+        ensured = true;
+        lastFailure = null;
+        return { ok: true };
+      }
     }
     workingConnectionString = null;
   }
@@ -84,24 +99,36 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
   const attempts = connectionAttempts(ref, password);
   let lastError = "Schema setup failed";
 
-  // Race small batches so the first load does not wait on every region serially.
   for (let i = 0; i < attempts.length; i += 3) {
     const batch = attempts.slice(i, i + 3);
-    const results = await Promise.all(
-      batch.map(async (connectionString) => {
-        const result = await applyWith(connectionString);
-        return { connectionString, ...result };
-      }),
-    );
-    const winner = results.find((result) => result.ok);
-    if (winner) {
-      workingConnectionString = winner.connectionString;
-      ensured = true;
-      lastFailure = null;
-      return { ok: true };
-    }
-    for (const result of results) {
-      if (!result.ok && result.error) lastError = result.error;
+    // Try strict TLS first, then relaxed TLS only for known Supabase hosts
+    // (pooler often presents a chain Node rejects as self-signed).
+    for (const relaxTls of [false, true]) {
+      const results = await Promise.all(
+        batch.map(async (connectionString) => {
+          if (relaxTls && !isSupabaseHost(connectionString)) {
+            return {
+              connectionString,
+              ok: false as const,
+              error: "skipped",
+            };
+          }
+          const result = await applyWith(connectionString, relaxTls);
+          return { connectionString, ...result };
+        }),
+      );
+      const winner = results.find((result) => result.ok);
+      if (winner) {
+        workingConnectionString = winner.connectionString;
+        ensured = true;
+        lastFailure = null;
+        return { ok: true };
+      }
+      for (const result of results) {
+        if (!result.ok && result.error && result.error !== "skipped") {
+          lastError = result.error;
+        }
+      }
     }
   }
 
