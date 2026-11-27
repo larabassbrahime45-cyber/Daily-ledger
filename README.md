@@ -7,7 +7,7 @@ Mobile-friendly web app to track business income and expenses between **Worker**
 On open, choose your role:
 
 ### Worker
-- Log each income transaction (cash or bank name you type yourself)
+- Log each income transaction (cash or bank)
 - Growing daily expense list (amount, what for, place)
 - Monthly expenses for logging only
 - Expenses paid by Professor Ali
@@ -21,25 +21,30 @@ On open, choose your role:
 
 > **Rule:** Net profit = income − daily expenses only.
 
-Data is stored locally in the browser (localStorage) on this device. The interface is English.
+The interface is English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily, Masrifi, BCI, Click, Sedad, Bim.
 
-## Supabase
+## Data & security
 
-Ledger records (income, daily/monthly/Ali expenses) are stored in **Supabase Postgres** and synced live with Realtime.
+Ledger records live in **Supabase Postgres**. The browser never talks to Supabase directly and never receives project URL or keys.
 
-- Browser client: `src/utils/supabase/client.ts`
-- Server client: `src/utils/supabase/server.ts`
-- Session refresh proxy: `src/proxy.ts` (Next.js 16)
-- Schema: `supabase/migrations/001_ledger.sql`
-- Setup route (applies migration): `POST /api/setup` — needs `SUPABASE_DB_PASSWORD`
+- Authenticated API routes under `/api/ledger/*` (Cursor identity for private/team apps)
+- Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
+- Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
+- Schema is applied automatically by the server when the DB password is configured
 
-Public URL/key live in `.env.public`. For local overrides copy `.env.example` to `.env.local`.
+Bind these secrets for the published app:
 
-To create tables once: add the database password, then open `/api/setup` or let the app call it on launch.
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+- `SUPABASE_DB_PASSWORD`
+
+Devices sync by polling the same authenticated API every few seconds.
 
 ## Run locally
 
 ```bash
+cp .env.example .env.local
+# fill in SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_PASSWORD
 npm install
 npm run dev
 ```

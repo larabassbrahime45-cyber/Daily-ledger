@@ -1,4 +1,5 @@
--- Daily Ledger shared tables (owner + worker on any device)
+-- Daily Ledger tables — accessible only via the server secret key (service role).
+-- Anon/authenticated browser keys must not read or write these tables.
 
 create extension if not exists "pgcrypto";
 
@@ -49,42 +50,16 @@ alter table public.daily_expenses enable row level security;
 alter table public.monthly_expenses enable row level security;
 alter table public.ali_expenses enable row level security;
 
--- Shared shop ledger: any device with the publishable key can read/write.
--- Tighten later when real auth is added.
+-- Remove any previously open policies
 drop policy if exists "incomes_all" on public.incomes;
-create policy "incomes_all" on public.incomes for all using (true) with check (true);
-
 drop policy if exists "daily_expenses_all" on public.daily_expenses;
-create policy "daily_expenses_all" on public.daily_expenses for all using (true) with check (true);
-
 drop policy if exists "monthly_expenses_all" on public.monthly_expenses;
-create policy "monthly_expenses_all" on public.monthly_expenses for all using (true) with check (true);
-
 drop policy if exists "ali_expenses_all" on public.ali_expenses;
-create policy "ali_expenses_all" on public.ali_expenses for all using (true) with check (true);
 
-grant select, insert, update, delete on public.incomes to anon, authenticated;
-grant select, insert, update, delete on public.daily_expenses to anon, authenticated;
-grant select, insert, update, delete on public.monthly_expenses to anon, authenticated;
-grant select, insert, update, delete on public.ali_expenses to anon, authenticated;
+-- No policies for anon/authenticated => PostgREST with the publishable key cannot access rows.
+-- The app server uses SUPABASE_SECRET_KEY (service role), which bypasses RLS.
 
--- Realtime
-do $$
-begin
-  begin
-    alter publication supabase_realtime add table public.incomes;
-  exception when duplicate_object then null;
-  end;
-  begin
-    alter publication supabase_realtime add table public.daily_expenses;
-  exception when duplicate_object then null;
-  end;
-  begin
-    alter publication supabase_realtime add table public.monthly_expenses;
-  exception when duplicate_object then null;
-  end;
-  begin
-    alter publication supabase_realtime add table public.ali_expenses;
-  exception when duplicate_object then null;
-  end;
-end $$;
+revoke all on public.incomes from anon, authenticated;
+revoke all on public.daily_expenses from anon, authenticated;
+revoke all on public.monthly_expenses from anon, authenticated;
+revoke all on public.ali_expenses from anon, authenticated;

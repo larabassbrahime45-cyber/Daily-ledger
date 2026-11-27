@@ -1,17 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-import { loadLedger, loadRole, saveRole } from "@/lib/storage";
+import { useCallback, useEffect, useState } from "react";
+import { loadLedger, loadRole, saveRole, clearLocalLedger } from "@/lib/storage";
 import {
-  deleteLedgerRow,
-  fetchLedger,
-  insertAliExpense,
-  insertDailyExpense,
-  insertIncome,
-  insertMonthlyExpense,
-  migrateLocalLedgerIfNeeded,
-} from "@/lib/supabase-ledger";
+  apiDelete,
+  apiFetchLedger,
+  apiInsertAli,
+  apiInsertDaily,
+  apiInsertIncome,
+  apiInsertMonthly,
+  apiMigrateLedger,
+} from "@/lib/ledger-api";
 import type {
   AliExpense,
   DailyExpense,
@@ -29,18 +28,22 @@ const EMPTY: LedgerData = {
   aliExpenses: [],
 };
 
+const POLL_MS = 8_000;
+
 export function useLedger() {
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [role, setRoleState] = useState<Role | null>(null);
   const [data, setData] = useState<LedgerData>(EMPTY);
-  const channelRef = useRef<ReturnType<
-    ReturnType<typeof createClient>["channel"]
-  > | null>(null);
 
   const refresh = useCallback(async () => {
-    const next = await fetchLedger();
-    setData(next);
+    const next = await apiFetchLedger();
+    setData({
+      incomes: next.incomes ?? [],
+      dailyExpenses: next.dailyExpenses ?? [],
+      monthlyExpenses: next.monthlyExpenses ?? [],
+      aliExpenses: next.aliExpenses ?? [],
+    });
     setSyncError(null);
     return next;
   }, []);
@@ -51,20 +54,27 @@ export function useLedger() {
     async function boot() {
       setRoleState(loadRole());
       try {
-        // Ensure schema exists when DB password is configured on the host.
-        await fetch("/api/setup", { method: "POST" }).catch(() => null);
+        const remote = await apiFetchLedger();
+        if (cancelled) return;
+
+        if (remote.configured === false) {
+          setData(EMPTY);
+          setSyncError(
+            "Supabase is not configured on the server yet. Add SUPABASE_URL and the secret key, then reload.",
+          );
+          return;
+        }
 
         const local = loadLedger();
-        const next = await migrateLocalLedgerIfNeeded(local);
+        const next = await apiMigrateLedger(local);
         if (cancelled) return;
         setData(next);
+        clearLocalLedger();
         setSyncError(null);
       } catch (error) {
         if (cancelled) return;
         const message =
-          error && typeof error === "object" && "message" in error
-            ? String((error as { message: string }).message)
-            : "Could not load ledger from Supabase";
+          error instanceof Error ? error.message : "Could not load ledger";
         setSyncError(message);
         setData(EMPTY);
       } finally {
@@ -80,66 +90,14 @@ export function useLedger() {
 
   useEffect(() => {
     if (!ready) return;
-
-    const supabase = createClient();
-    const channel = supabase
-      .channel("ledger-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "incomes" },
-        () => {
-          void refresh().catch((error) =>
-            setSyncError(
-              error instanceof Error ? error.message : "Realtime refresh failed",
-            ),
-          );
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "daily_expenses" },
-        () => {
-          void refresh().catch((error) =>
-            setSyncError(
-              error instanceof Error ? error.message : "Realtime refresh failed",
-            ),
-          );
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "monthly_expenses" },
-        () => {
-          void refresh().catch((error) =>
-            setSyncError(
-              error instanceof Error ? error.message : "Realtime refresh failed",
-            ),
-          );
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "ali_expenses" },
-        () => {
-          void refresh().catch((error) =>
-            setSyncError(
-              error instanceof Error ? error.message : "Realtime refresh failed",
-            ),
-          );
-        },
-      )
-      .subscribe((status, err) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setSyncError(err?.message ?? `Realtime ${status}`);
-        }
-      });
-
-    channelRef.current = channel;
-
-    return () => {
-      void supabase.removeChannel(channel);
-      channelRef.current = null;
-    };
+    const id = window.setInterval(() => {
+      void refresh().catch((error) =>
+        setSyncError(
+          error instanceof Error ? error.message : "Sync refresh failed",
+        ),
+      );
+    }, POLL_MS);
+    return () => window.clearInterval(id);
   }, [ready, refresh]);
 
   const setRole = useCallback((next: Role | null) => {
@@ -151,7 +109,7 @@ export function useLedger() {
     async (
       input: Omit<IncomeEntry, "id" | "createdAt" | "date"> & { date?: string },
     ) => {
-      const created = await insertIncome({
+      const created = await apiInsertIncome({
         date: input.date ?? todayISO(),
         amount: input.amount,
         kind: input.kind,
@@ -170,7 +128,7 @@ export function useLedger() {
     async (
       input: Omit<DailyExpense, "id" | "createdAt" | "date"> & { date?: string },
     ) => {
-      const created = await insertDailyExpense({
+      const created = await apiInsertDaily({
         date: input.date ?? todayISO(),
         amount: input.amount,
         description: input.description,
@@ -193,7 +151,7 @@ export function useLedger() {
         month?: string;
       },
     ) => {
-      const created = await insertMonthlyExpense({
+      const created = await apiInsertMonthly({
         month: input.month ?? currentMonthISO(),
         amount: input.amount,
         description: input.description,
@@ -214,7 +172,7 @@ export function useLedger() {
     async (
       input: Omit<AliExpense, "id" | "createdAt" | "date"> & { date?: string },
     ) => {
-      const created = await insertAliExpense({
+      const created = await apiInsertAli({
         date: input.date ?? todayISO(),
         amount: input.amount,
         description: input.description,
@@ -236,7 +194,7 @@ export function useLedger() {
       kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
       id: string,
     ) => {
-      await deleteLedgerRow(kind, id);
+      await apiDelete(kind, id);
       setData((prev) => ({
         ...prev,
         [kind]: prev[kind].filter((item) => item.id !== id),
