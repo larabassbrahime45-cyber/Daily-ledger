@@ -77,29 +77,29 @@ export function WorkerPanel({
   const todaySummary = useMemo(() => getDaySummary(data, today), [data, today]);
 
   return (
-    <div className="app-bg mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
+    <div className="app-bg-light mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
       <RoleSwitchBar role="worker" onSwitch={onSwitchRole} />
 
-      <section className="animate-fade-up glass-card rounded-[1.5rem] p-5 text-white">
-        <p className="text-sm text-[#8e8e93]">
+      <section className="animate-fade-up adalya-hero-card rounded-[1.75rem] p-5 text-white">
+        <p className="text-sm text-[#85c8ff]">
           {t("todaySummary")} — {formatDayLabel(today, locale)}
         </p>
         <div className="mt-3 grid grid-cols-3 gap-3">
           <div>
-            <p className="text-xs text-[#8e8e93]">{t("income")}</p>
-            <p className="font-heading text-lg font-semibold sm:text-xl">
+            <p className="text-xs text-[#85c8ff]">{t("income")}</p>
+            <p className="font-num text-lg font-semibold sm:text-xl">
               {formatIQD(todaySummary.income, locale)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#8e8e93]">{t("dailyExpenses")}</p>
-            <p className="font-heading text-lg font-semibold sm:text-xl">
+            <p className="text-xs text-[#85c8ff]">{t("dailyExpenses")}</p>
+            <p className="font-num text-lg font-semibold sm:text-xl">
               {formatIQD(todaySummary.dailyExpenses, locale)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#8e8e93]">{t("todayNetShort")}</p>
-            <p className="font-heading text-lg font-semibold text-[#34c759] sm:text-xl">
+            <p className="text-xs text-[#85c8ff]">{t("todayNetShort")}</p>
+            <p className="font-num text-lg font-semibold text-[#8be1e9] sm:text-xl">
               {formatIQD(todaySummary.netProfit, locale)}
             </p>
           </div>
@@ -107,7 +107,7 @@ export function WorkerPanel({
       </section>
 
       <Tabs defaultValue="income" className="animate-fade-up-delay w-full">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-[#1c1c1e] p-1 sm:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-[#cad1d8] bg-white p-1 sm:grid-cols-4">
           <TabsTrigger value="income" className="text-xs sm:text-sm">
             {t("tabIncome")}
           </TabsTrigger>
@@ -122,7 +122,7 @@ export function WorkerPanel({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="income" className="mt-4 space-y-4">
+        <TabsContent value="income" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
           <IncomeForm onSubmit={onAddIncome} />
           <EntryList
             title={t("allTransactions")}
@@ -141,7 +141,7 @@ export function WorkerPanel({
           />
         </TabsContent>
 
-        <TabsContent value="daily" className="mt-4 space-y-4">
+        <TabsContent value="daily" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
           <ExpenseForm
             submitLabel={t("addDailyExpense")}
             onSubmit={(input) =>
@@ -167,8 +167,8 @@ export function WorkerPanel({
           />
         </TabsContent>
 
-        <TabsContent value="monthly" className="mt-4 space-y-4">
-          <p className="rounded-2xl bg-[#2a2118] px-3 py-2 text-sm text-[#e8872a]">
+        <TabsContent value="monthly" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
+          <p className="rounded-2xl bg-[#eaf4ff] px-3 py-2 text-sm text-[#001391]">
             {t("monthlyNotePrefix")} {formatMonthLabel(month, locale)}{" "}
             {t("monthlyNoteSuffix")}
           </p>
@@ -198,7 +198,7 @@ export function WorkerPanel({
           />
         </TabsContent>
 
-        <TabsContent value="ali" className="mt-4 space-y-4">
+        <TabsContent value="ali" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
           <ExpenseForm
             submitLabel={t("addAliExpense")}
             descriptionPlaceholder={t("aliDescPlaceholder")}
@@ -288,11 +288,11 @@ function IncomeForm({
       onSubmit={handleSubmit}
       className="space-y-4 glass-card rounded-[1.35rem] p-4"
     >
-      <h2 className="font-heading text-lg font-semibold text-white">
+      <h2 className="font-heading text-lg font-semibold text-[#070e46]">
         {t("registerIncome")}
       </h2>
       {error ? (
-        <p className="rounded-xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       ) : null}
@@ -303,7 +303,7 @@ function IncomeForm({
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="bg-[#2c2c2e] text-white"
+          className="border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
         />
       </div>
       <MoneyInput
@@ -356,7 +356,7 @@ function IncomeForm({
       <Button
         type="submit"
         disabled={saving}
-        className="w-full rounded-2xl bg-[#e8872a] text-[#1a0f05] hover:bg-[#f09a3d]"
+        className="w-full rounded-2xl bg-[#001391] text-white hover:bg-[#0a1f9e]"
       >
         <Plus className="ms-1 h-4 w-4" />
         {saving ? t("loading") : t("addTransaction")}
@@ -433,7 +433,7 @@ function ExpenseForm({
       className="space-y-4 glass-card rounded-[1.35rem] p-4"
     >
       {error ? (
-        <p className="rounded-xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       ) : null}
@@ -446,7 +446,7 @@ function ExpenseForm({
           type={mode === "month" ? "month" : "date"}
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="bg-[#2c2c2e] text-white"
+          className="border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
         />
       </div>
       <MoneyInput
@@ -476,7 +476,7 @@ function ExpenseForm({
       <Button
         type="submit"
         disabled={saving}
-        className="w-full rounded-2xl bg-[#e8872a] text-[#1a0f05] hover:bg-[#f09a3d]"
+        className="w-full rounded-2xl bg-[#001391] text-white hover:bg-[#0a1f9e]"
       >
         <Plus className="ms-1 h-4 w-4" />
         {saving ? t("loading") : submitLabel}

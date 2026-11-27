@@ -3,8 +3,8 @@ export type Locale = "ar" | "en";
 export const LOCALE_KEY = "ledger-locale";
 
 const ar = {
-  brand: "دفتر الحساب اليومي",
-  dashboardSubtitle: "إدخال وتقارير في شاشة واحدة",
+  brand: "Adalya",
+  dashboardSubtitle: "دفتر الحساب اليومي",
   tabReports: "التقارير",
   whoEnters: "من يدخل الآن؟",
   chooseRole:
@@ -112,8 +112,8 @@ const ar = {
 } as const;
 
 const en: { [K in keyof typeof ar]: string } = {
-  brand: "Daily Ledger",
-  dashboardSubtitle: "Entry and reports in one place",
+  brand: "Adalya",
+  dashboardSubtitle: "Daily ledger",
   tabReports: "Reports",
   whoEnters: "Who is signing in?",
   chooseRole:

@@ -34,14 +34,16 @@ export function EntryList({
 
   return (
     <div className="space-y-3">
-      <h3 className="font-heading text-base font-semibold text-white">{title}</h3>
+      <h3 className="font-heading text-base font-semibold text-[#070e46]">
+        {title}
+      </h3>
       {error ? (
-        <p className="rounded-xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       ) : null}
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/15 bg-[#1c1c1e] px-4 py-6 text-center text-sm text-[#8e8e93]">
+        <p className="rounded-xl border border-dashed border-[#cad1d8] bg-[#f7f8f8] px-4 py-6 text-center text-sm text-[#46536d]">
           {empty}
         </p>
       ) : (
@@ -49,23 +51,26 @@ export function EntryList({
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1c1c1e] px-3 py-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#e2e6ea] bg-white px-3 py-3"
             >
               <div className="min-w-0">
-                <p className="font-semibold text-white">{item.primary}</p>
-                <p className="truncate text-sm text-[#8e8e93]">{item.secondary}</p>
+                <p className="font-num font-semibold text-[#070e46]">
+                  {item.primary}
+                </p>
+                <p className="truncate text-sm text-[#46536d]">
+                  {item.secondary}
+                </p>
               </div>
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="icon-sm"
                 disabled={busyId === item.id}
                 onClick={() => void handleRemove(item.id)}
-                className="shrink-0 border-[#ff453a]/40 bg-[#2c2c2e] text-[#ff453a] hover:bg-[#3a2020]"
+                className="shrink-0 border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
                 aria-label={t("delete")}
               >
                 <Trash2 className="h-4 w-4" />
-                {t("delete")}
               </Button>
             </li>
           ))}

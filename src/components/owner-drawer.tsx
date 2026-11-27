@@ -41,7 +41,7 @@ export function OwnerDrawer({
           type="button"
           variant="secondary"
           size="icon"
-          className="size-10 rounded-2xl border border-white/10 bg-[#2c2c2e] text-white hover:bg-[#3a3a3c]"
+          className="size-10 rounded-2xl border border-[#cad1d8] bg-white text-[#001391] hover:bg-[#eaf4ff]"
           aria-label="Menu"
         >
           <MoreVertical className="h-5 w-5" />
@@ -50,20 +50,20 @@ export function OwnerDrawer({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-[86%] border-l border-white/10 bg-[#161618] p-0 text-white sm:max-w-sm"
+        className="w-[86%] border-l border-[#cad1d8] bg-white p-0 text-[#070e46] sm:max-w-sm"
       >
         <div className="flex h-full flex-col">
-          <SheetHeader className="border-b border-white/5 px-5 pb-4 pt-5">
+          <SheetHeader className="border-b border-[#e2e6ea] bg-gradient-to-br from-[#001391] to-[#07185f] px-5 pb-4 pt-5 text-white">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-[#e8872a] to-[#b45f12] shadow-[0_0_24px_rgba(232,135,42,0.35)]">
-                  <Wallet className="h-6 w-6 text-white" />
+                <div className="flex size-12 items-center justify-center rounded-full bg-[#8be1e9] text-[#001391]">
+                  <Wallet className="h-6 w-6" />
                 </div>
                 <div>
                   <SheetTitle className="font-heading text-left text-lg text-white">
                     {t("brand")}
                   </SheetTitle>
-                  <p className="text-left text-sm text-[#8e8e93]">
+                  <p className="text-left text-sm text-[#85c8ff]">
                     {t("owner")}
                   </p>
                 </div>
@@ -73,7 +73,7 @@ export function OwnerDrawer({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  className="rounded-full text-[#8e8e93] hover:bg-white/5 hover:text-white"
+                  className="rounded-full text-white/80 hover:bg-white/10 hover:text-white"
                 >
                   ✕
                 </Button>
@@ -82,18 +82,18 @@ export function OwnerDrawer({
           </SheetHeader>
 
           <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-5">
-            <DrawerItem
-              label={t("todaySummary")}
-              icon={<Home className="h-4 w-4" />}
-              active
-            />
+            <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#eaf4ff] px-3 py-3">
+              <span className="text-[15px] font-medium text-[#001391]">
+                {t("todaySummary")}
+              </span>
+              <span className="icon-tile icon-tile-active">
+                <Home className="h-4 w-4" />
+              </span>
+            </div>
 
-            <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1c1c1e] px-3 py-3">
+            <div className="space-y-3 rounded-2xl border border-[#e2e6ea] bg-[#f7f8f8] px-3 py-3">
               <div className="space-y-2">
-                <Label
-                  htmlFor="summary-date"
-                  className="text-sm text-[#8e8e93]"
-                >
+                <Label htmlFor="summary-date" className="text-sm text-[#46536d]">
                   {t("summaryDate")}
                 </Label>
                 <Input
@@ -104,19 +104,19 @@ export function OwnerDrawer({
                     const next = normalizeDateInput(e.target.value);
                     if (next) setSummaryDate(next);
                   }}
-                  className="bg-[#2c2c2e] text-white"
+                  className="border-[#cad1d8] bg-white text-[#070e46]"
                 />
               </div>
               <SheetClose asChild>
                 <button
                   type="button"
                   onClick={() => onDownloadSummary(summaryDate)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#24180e] px-3 py-3 text-left transition hover:bg-[#2e1e10]"
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#001391] px-3 py-3 text-left text-white transition hover:bg-[#0a1f9e]"
                 >
-                  <span className="text-[15px] font-medium text-[#e8872a]">
+                  <span className="text-[15px] font-medium">
                     {t("downloadTodaySummary")}
                   </span>
-                  <span className="icon-tile icon-tile-active">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-[#8be1e9] text-[#001391]">
                     <Download className="h-4 w-4" />
                   </span>
                 </button>
@@ -124,17 +124,17 @@ export function OwnerDrawer({
             </div>
           </nav>
 
-          <div className="space-y-3 border-t border-white/5 px-4 py-5">
+          <div className="space-y-3 border-t border-[#e2e6ea] px-4 py-5">
             <SheetClose asChild>
               <button
                 type="button"
                 onClick={onSwitchRole}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-white/5"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-rose-50"
               >
-                <span className="text-[15px] font-medium text-[#ff453a]">
+                <span className="text-[15px] font-medium text-rose-600">
                   {t("switchRole")}
                 </span>
-                <span className="icon-tile text-[#ff453a]">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                   <LogOut className="h-4 w-4" />
                 </span>
               </button>
@@ -143,32 +143,5 @@ export function OwnerDrawer({
         </div>
       </SheetContent>
     </Sheet>
-  );
-}
-
-function DrawerItem({
-  label,
-  icon,
-  active,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  active?: boolean;
-}) {
-  return (
-    <div
-      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 ${
-        active ? "bg-[#24180e]/80" : ""
-      }`}
-    >
-      <span
-        className={`text-[15px] font-medium ${active ? "text-[#e8872a]" : "text-white"}`}
-      >
-        {label}
-      </span>
-      <span className={active ? "icon-tile icon-tile-active" : "icon-tile"}>
-        {icon}
-      </span>
-    </div>
   );
 }

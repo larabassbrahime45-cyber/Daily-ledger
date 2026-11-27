@@ -1,29 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Syne } from "next/font/google";
+import { IBM_Plex_Sans, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const manrope = Manrope({
+const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans-face",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const syne = Syne({
+const outfit = Outfit({
   variable: "--font-heading-face",
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "600", "700", "800"],
+});
+
+const plex = IBM_Plex_Sans({
+  variable: "--font-num-face",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Daily Ledger",
-  description:
-    "Track daily income and expenses for workers and owners with profit reports",
-  applicationName: "Daily Ledger",
+  title: "Adalya",
+  description: "Adalya — daily ledger for workers and owners",
+  applicationName: "Adalya",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Daily Ledger",
+    statusBarStyle: "default",
+    title: "Adalya",
   },
   icons: {
     icon: [
@@ -41,7 +46,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#0f0f10",
+  themeColor: "#001391",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -49,9 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       dir="ltr"
-      className={`${manrope.variable} ${syne.variable} dark h-full antialiased`}
+      className={`${jakarta.variable} ${outfit.variable} ${plex.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background font-sans text-foreground">
+      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         {children}
       </body>
     </html>

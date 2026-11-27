@@ -1,6 +1,6 @@
-# Daily Ledger
+# Adalya
 
-Mobile-friendly web app to track business income and expenses. Choose Worker (entry) or Owner (reports).
+Mobile-friendly ledger inspired by BBVA-style banking UI. Choose Worker (entry) or Owner (reports).
 
 ## What it does
 

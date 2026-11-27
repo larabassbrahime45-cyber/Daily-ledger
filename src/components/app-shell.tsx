@@ -116,7 +116,7 @@ function AppContent() {
 
   if (!bootReady || (!needsAccess && !ready)) {
     return (
-      <div className="flex min-h-dvh items-center justify-center app-bg text-[#e8872a]">
+      <div className="app-bg flex min-h-dvh items-center justify-center text-[#8be1e9]">
         {t("loading")}
       </div>
     );
@@ -128,7 +128,7 @@ function AppContent() {
 
   const banner = syncError ? (
     <div className="mx-auto w-full max-w-lg px-4 pt-4">
-      <p className="rounded-2xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+      <p className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
         Sync: {syncError}
       </p>
     </div>

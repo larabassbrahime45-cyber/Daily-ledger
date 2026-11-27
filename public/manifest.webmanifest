@@ -1,11 +1,11 @@
 {
-  "name": "Daily Ledger",
-  "short_name": "Ledger",
-  "description": "Track income and expenses for owner and worker",
+  "name": "Adalya",
+  "short_name": "Adalya",
+  "description": "Adalya daily ledger for owner and worker",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#eef5f1",
-  "theme_color": "#12352c",
+  "background_color": "#f7f8f8",
+  "theme_color": "#001391",
   "lang": "en",
   "dir": "ltr",
   "icons": [

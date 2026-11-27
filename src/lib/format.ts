@@ -7,13 +7,25 @@ function intlLocale(locale: Locale) {
   return locale === "ar" ? "ar-MR" : "en-MR";
 }
 
-/** Format amount in Mauritanian ouguiya (أوقية / MRU). */
+/** Banking-style amount (tabular digits) in Mauritanian ouguiya. */
 export function formatIQD(amount: number, locale: Locale = "en") {
-  const formatted = new Intl.NumberFormat(intlLocale(locale), {
+  const formatted = new Intl.NumberFormat(
+    locale === "ar" ? "ar-MR" : "es-ES",
+    {
+      style: "decimal",
+      maximumFractionDigits: 0,
+      minimumFractionDigits: 0,
+    },
+  ).format(amount);
+  return locale === "ar" ? `${formatted} أوقية` : `${formatted} MRU`;
+}
+
+/** Large display amount without currency suffix (currency shown separately). */
+export function formatAmountOnly(amount: number, locale: Locale = "en") {
+  return new Intl.NumberFormat(locale === "ar" ? "ar-MR" : "es-ES", {
     style: "decimal",
     maximumFractionDigits: 0,
   }).format(amount);
-  return locale === "ar" ? `${formatted} أوقية` : `${formatted} MRU`;
 }
 
 /** Calendar date YYYY-MM-DD in Africa/Nouakchott (not the device's local zone). */
