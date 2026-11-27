@@ -23,8 +23,10 @@ import { Label } from "@/components/ui/label";
 import { useLocale } from "@/hooks/use-locale";
 import {
   filterByDate,
+  getDayCashRemaining,
   getDaySummary,
   getIncomeBySource,
+  getMonthCashRemaining,
   getMonthTotals,
   getRecentDaySummaries,
 } from "@/lib/calculations";
@@ -71,6 +73,10 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
     () => getDaySummary(data, selectedDay),
     [data, selectedDay],
   );
+  const dayCash = useMemo(
+    () => getDayCashRemaining(data, selectedDay),
+    [data, selectedDay],
+  );
   const dayEntryCount = useMemo(() => {
     return (
       filterByDate(data.incomes, selectedDay).length +
@@ -79,6 +85,10 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
     );
   }, [data, selectedDay]);
   const monthTotals = useMemo(() => getMonthTotals(data, month), [data, month]);
+  const monthCash = useMemo(
+    () => getMonthCashRemaining(data, month),
+    [data, month],
+  );
   const bySource = useMemo(
     () =>
       getIncomeBySource(data, month, {
@@ -151,6 +161,15 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             {selectedDay === today ? ` · ${t("today")}` : ""}
           </p>
         </div>
+        <div className="mt-4 rounded-2xl border border-[#e8872a]/40 bg-[#2a1a0c] px-4 py-4">
+          <p className="text-sm text-[#8e8e93]">{t("cashRemaining")}</p>
+          <p className="mt-1 font-heading text-2xl font-bold text-[#e8872a]">
+            {formatIQD(dayCash.remaining, locale)}
+          </p>
+          <p className="mt-1 text-xs text-[#8e8e93]">
+            {t("cashRemainingHint")}
+          </p>
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-4">
           <Stat
             label={t("dailyIncome")}
@@ -180,6 +199,15 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           <p className="text-sm text-[#8e8e93]">{t("finalNetProfit")}</p>
           <p className="mt-1 font-heading text-2xl font-bold text-[#34c759]">
             {formatIQD(monthTotals.finalNetProfit, locale)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-[#e8872a]/35 bg-[#2a1a0c] px-4 py-4">
+          <p className="text-sm text-[#8e8e93]">{t("cashRemaining")}</p>
+          <p className="mt-1 font-heading text-xl font-bold text-[#e8872a]">
+            {formatIQD(monthCash.remaining, locale)}
+          </p>
+          <p className="mt-1 text-xs text-[#8e8e93]">
+            {t("cashRemainingHint")}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">

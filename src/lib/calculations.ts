@@ -46,6 +46,40 @@ export function getDaySummary(data: LedgerData, date: string): DaySummary {
   };
 }
 
+/** Remaining cash for a day = cash income − daily expenses. */
+export function getDayCashRemaining(data: LedgerData, date: string) {
+  const cashIncome = sum(
+    filterByDate(data.incomes, date)
+      .filter((i) => i.kind === "cash")
+      .map((i) => i.amount),
+  );
+  const dailyExpenses = sum(
+    filterByDate(data.dailyExpenses, date).map((e) => e.amount),
+  );
+  return {
+    cashIncome,
+    dailyExpenses,
+    remaining: cashIncome - dailyExpenses,
+  };
+}
+
+/** Remaining cash for a month = cash income − daily expenses. */
+export function getMonthCashRemaining(data: LedgerData, month: string) {
+  const cashIncome = sum(
+    filterByMonth(data.incomes, month)
+      .filter((i) => i.kind === "cash")
+      .map((i) => i.amount),
+  );
+  const dailyExpenses = sum(
+    filterByMonth(data.dailyExpenses, month).map((e) => e.amount),
+  );
+  return {
+    cashIncome,
+    dailyExpenses,
+    remaining: cashIncome - dailyExpenses,
+  };
+}
+
 export function getRecentDaySummaries(data: LedgerData, days = 14): DaySummary[] {
   const dates = new Set<string>();
   for (const item of [
