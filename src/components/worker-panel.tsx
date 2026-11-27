@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EntryList } from "@/components/entry-list";
 import { MoneyInput } from "@/components/money-input";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
@@ -484,59 +485,5 @@ function ExpenseForm({
         {saving ? t("loading") : submitLabel}
       </Button>
     </form>
-  );
-}
-
-function EntryList({
-  title,
-  empty,
-  items,
-  onRemove,
-}: {
-  title: string;
-  empty: string;
-  items: { id: string; primary: string; secondary: string }[];
-  onRemove: (id: string) => void | Promise<void>;
-}) {
-  const { t } = useLocale();
-
-  return (
-    <div className="space-y-3">
-      <h3 className="font-heading text-base font-semibold text-white">
-        {title}
-      </h3>
-      {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/15 bg-[#1c1c1e] px-4 py-6 text-center text-sm text-[#8e8e93]">
-          {empty}
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1c1c1e] px-3 py-3"
-            >
-              <div className="min-w-0">
-                <p className="font-semibold text-white">{item.primary}</p>
-                <p className="truncate text-sm text-[#8e8e93]">
-                  {item.secondary}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void onRemove(item.id)}
-                className="shrink-0 border-[#ff453a]/40 bg-[#2c2c2e] text-[#ff453a] hover:bg-[#3a2020]"
-                aria-label={t("delete")}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("delete")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }

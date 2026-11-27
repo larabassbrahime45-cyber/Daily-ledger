@@ -34,17 +34,27 @@ export function roleCookieHeader(role: Role | null, request?: Request) {
   return secure ? `${base}; Secure` : base;
 }
 
-/** Mutations (create/delete/migrate) are worker-only; owner is read-only on the API. */
+function roleDenied(message: string) {
+  return Response.json(
+    { error: message },
+    { status: 403, headers: { "Cache-Control": "private, no-store" } },
+  );
+}
+
+/** Creates are worker-only. */
 export function requireWorkerRole(request: Request): Response | null {
   const role = readRoleFromRequest(request);
   if (role === "worker") return null;
-  return Response.json(
-    {
-      error:
-        role === "owner"
-          ? "Owner mode is view-only. Switch to Worker to enter or delete records."
-          : "Choose the Worker role before changing ledger data.",
-    },
-    { status: 403, headers: { "Cache-Control": "private, no-store" } },
+  return roleDenied(
+    role === "owner"
+      ? "Owner mode cannot add records. Switch to Worker to enter data, or delete from Owner."
+      : "Choose the Worker role before adding ledger data.",
   );
+}
+
+/** Deletes are allowed for Worker and Owner. */
+export function requireDeleteRole(request: Request): Response | null {
+  const role = readRoleFromRequest(request);
+  if (role === "worker" || role === "owner") return null;
+  return roleDenied("Choose Worker or Owner before deleting ledger data.");
 }

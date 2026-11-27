@@ -10,7 +10,7 @@ import {
   deleteLedgerServer,
   fetchLedgerServer,
 } from "@/lib/ledger-server";
-import { requireWorkerRole } from "@/lib/role-session";
+import { requireDeleteRole } from "@/lib/role-session";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-admin";
 import type { LedgerData } from "@/lib/types";
 
@@ -99,7 +99,7 @@ export async function DELETE(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
 
-  const denied = requireWorkerRole(request);
+  const denied = requireDeleteRole(request);
   if (denied) return denied;
 
   if (!hasSupabaseAdminConfig()) {
