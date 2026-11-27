@@ -23,6 +23,21 @@ On open, choose your role:
 
 Data is stored locally in the browser (localStorage) on this device. The interface is English.
 
+## Supabase
+
+The app is wired to Supabase via `@supabase/ssr`:
+
+- Browser client: `src/utils/supabase/client.ts`
+- Server client: `src/utils/supabase/server.ts`
+- Session refresh proxy: `src/proxy.ts` (Next.js 16)
+
+Copy `.env.example` to `.env.local` and set:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+```
+
 ## Run locally
 
 ```bash
