@@ -3,15 +3,11 @@ import { requireAuth } from "@/lib/auth";
 import { ensureSchema } from "@/lib/ensure-schema";
 import { errorMessage } from "@/lib/errors";
 import { insertMonthlyServer } from "@/lib/ledger-server";
-import { requireWorkerRole } from "@/lib/role-session";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-admin";
 
 export async function POST(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
-
-  const denied = requireWorkerRole(request);
-  if (denied) return denied;
 
   if (!hasSupabaseAdminConfig()) {
     return NextResponse.json(

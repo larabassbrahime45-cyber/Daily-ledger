@@ -4,6 +4,8 @@ export const LOCALE_KEY = "ledger-locale";
 
 const ar = {
   brand: "دفتر الحساب اليومي",
+  dashboardSubtitle: "إدخال وتقارير في شاشة واحدة",
+  tabReports: "التقارير",
   whoEnters: "من يدخل الآن؟",
   chooseRole:
     "اختر دورك للمتابعة. العامل يسجّل المداخيل والمصاريف، والمالك يرى الربح والتقارير.",
@@ -107,6 +109,8 @@ const ar = {
 
 const en: { [K in keyof typeof ar]: string } = {
   brand: "Daily Ledger",
+  dashboardSubtitle: "Entry and reports in one place",
+  tabReports: "Reports",
   whoEnters: "Who is signing in?",
   chooseRole:
     "Choose your role to continue. The worker logs income and expenses; the owner sees profit and reports.",

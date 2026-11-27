@@ -1,9 +1,8 @@
 "use client";
 
-import { EMPTY_LEDGER, type LedgerData, type Role } from "./types";
+import { EMPTY_LEDGER, type LedgerData } from "./types";
 
 const LEDGER_KEY = "ledger-v1";
-const ROLE_KEY = "ledger-role";
 
 function canUseStorage() {
   return typeof window !== "undefined" && !!window.localStorage;
@@ -30,22 +29,7 @@ export function loadLedger(): LedgerData {
 export function clearLocalLedger() {
   if (!canUseStorage()) return;
   localStorage.removeItem(LEDGER_KEY);
-}
-
-export function loadRole(): Role | null {
-  if (!canUseStorage()) return null;
-  const value = localStorage.getItem(ROLE_KEY);
-  if (value === "owner" || value === "worker") return value;
-  return null;
-}
-
-export function saveRole(role: Role | null) {
-  if (!canUseStorage()) return;
-  if (!role) {
-    localStorage.removeItem(ROLE_KEY);
-    return;
-  }
-  localStorage.setItem(ROLE_KEY, role);
+  localStorage.removeItem("ledger-role");
 }
 
 export function createId() {

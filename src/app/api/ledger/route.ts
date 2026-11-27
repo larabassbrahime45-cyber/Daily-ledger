@@ -10,7 +10,6 @@ import {
   deleteLedgerServer,
   fetchLedgerServer,
 } from "@/lib/ledger-server";
-import { requireDeleteRole } from "@/lib/role-session";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-admin";
 import type { LedgerData } from "@/lib/types";
 
@@ -98,9 +97,6 @@ function isDeleteKind(value: string): value is DeleteKind {
 export async function DELETE(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
-
-  const denied = requireDeleteRole(request);
-  if (denied) return denied;
 
   if (!hasSupabaseAdminConfig()) {
     return json({ error: "Supabase is not configured" }, 503);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { loadLedger, loadRole, saveRole, clearLocalLedger } from "@/lib/storage";
+import { loadLedger, clearLocalLedger } from "@/lib/storage";
 import {
   apiDelete,
   apiFetchLedger,
@@ -10,7 +10,6 @@ import {
   apiInsertIncome,
   apiInsertMonthly,
   apiMigrateLedger,
-  apiSetRole,
 } from "@/lib/ledger-api";
 import type {
   AliExpense,
@@ -18,7 +17,6 @@ import type {
   IncomeEntry,
   LedgerData,
   MonthlyExpense,
-  Role,
 } from "@/lib/types";
 import { todayISO, currentMonthISO } from "@/lib/format";
 
@@ -31,53 +29,10 @@ const EMPTY: LedgerData = {
 
 const POLL_MS = 8_000;
 
-function readCodeFromUrl() {
-  if (typeof window === "undefined") return "";
-  const params = new URLSearchParams(window.location.search);
-  return (params.get("code") ?? params.get("access") ?? "").trim();
-}
-
-function stripCodeFromUrl() {
-  if (typeof window === "undefined") return;
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has("code") && !url.searchParams.has("access")) return;
-  url.searchParams.delete("code");
-  url.searchParams.delete("access");
-  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-}
-
 export function useLedger() {
   const [ready, setReady] = useState(false);
-  const [needsAccess, setNeedsAccess] = useState(false);
-  const [urlCode, setUrlCode] = useState("");
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [role, setRoleState] = useState<Role | null>(null);
   const [data, setData] = useState<LedgerData>(EMPTY);
-
-  const loadRemote = useCallback(async () => {
-    const savedRole = loadRole();
-    setRoleState(savedRole);
-    if (savedRole) {
-      await apiSetRole(savedRole).catch(() => null);
-    }
-
-    const remote = await apiFetchLedger();
-    if (remote.configured === false) {
-      setData(EMPTY);
-      setSyncError(
-        "Supabase is not configured on the server yet. Add SUPABASE_URL and the secret key, then reload.",
-      );
-      setNeedsAccess(false);
-      return;
-    }
-
-    const local = loadLedger();
-    const next = await apiMigrateLedger(local);
-    setData(next);
-    clearLocalLedger();
-    setSyncError(null);
-    setNeedsAccess(false);
-  }, []);
 
   const refresh = useCallback(async () => {
     const next = await apiFetchLedger();
@@ -95,38 +50,30 @@ export function useLedger() {
     let cancelled = false;
 
     async function boot() {
-      const code = readCodeFromUrl();
-      setUrlCode(code);
-
       try {
-        if (code) {
-          const res = await fetch("/api/access", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code }),
-          });
-          if (res.ok) {
-            stripCodeFromUrl();
-          }
+        const remote = await apiFetchLedger();
+        if (cancelled) return;
+
+        if (remote.configured === false) {
+          setData(EMPTY);
+          setSyncError(
+            "Supabase is not configured on the server yet. Add SUPABASE_URL and the secret key, then reload.",
+          );
+          return;
         }
 
-        await loadRemote();
+        const local = loadLedger();
+        const next = await apiMigrateLedger(local);
+        if (cancelled) return;
+        setData(next);
+        clearLocalLedger();
+        setSyncError(null);
       } catch (error) {
         if (cancelled) return;
         const message =
           error instanceof Error ? error.message : "Could not load ledger";
-        if (
-          message.toLowerCase().includes("unauthorized") ||
-          message.includes("401")
-        ) {
-          setNeedsAccess(true);
-          setSyncError(null);
-          setData(EMPTY);
-        } else {
-          setSyncError(message);
-          setData(EMPTY);
-        }
+        setSyncError(message);
+        setData(EMPTY);
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -136,39 +83,19 @@ export function useLedger() {
     return () => {
       cancelled = true;
     };
-  }, [loadRemote]);
+  }, []);
 
   useEffect(() => {
-    if (!ready || needsAccess) return;
+    if (!ready) return;
     const id = window.setInterval(() => {
-      void refresh().catch((error) => {
-        const message =
-          error instanceof Error ? error.message : "Sync refresh failed";
-        if (
-          message.toLowerCase().includes("unauthorized") ||
-          message.includes("401")
-        ) {
-          setNeedsAccess(true);
-        } else {
-          setSyncError(message);
-        }
-      });
+      void refresh().catch((error) =>
+        setSyncError(
+          error instanceof Error ? error.message : "Sync refresh failed",
+        ),
+      );
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [ready, needsAccess, refresh]);
-
-  const unlock = useCallback(async () => {
-    stripCodeFromUrl();
-    setUrlCode("");
-    await loadRemote();
-    setReady(true);
-  }, [loadRemote]);
-
-  const setRole = useCallback(async (next: Role | null) => {
-    setRoleState(next);
-    saveRole(next);
-    await apiSetRole(next);
-  }, []);
+  }, [ready, refresh]);
 
   const addIncome = useCallback(
     async (
@@ -275,12 +202,7 @@ export function useLedger() {
 
   return {
     ready,
-    needsAccess,
-    urlCode,
-    unlock,
     syncError,
-    role,
-    setRole,
     data,
     addIncome,
     addDailyExpense,

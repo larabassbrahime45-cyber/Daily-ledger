@@ -6,15 +6,11 @@ import type {
   IncomeEntry,
   LedgerData,
   MonthlyExpense,
-  Role,
 } from "@/lib/types";
 
 async function parseJson<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401) {
-      throw new Error("Unauthorized");
-    }
     const message =
       body && typeof body === "object" && "error" in body
         ? String((body as { error: string }).error)
@@ -22,16 +18,6 @@ async function parseJson<T>(res: Response): Promise<T> {
     throw new Error(message);
   }
   return body as T;
-}
-
-export async function apiSetRole(role: Role | null) {
-  const res = await fetch("/api/role", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ role }),
-  });
-  await parseJson<{ ok: boolean }>(res);
 }
 
 export async function apiFetchLedger(): Promise<

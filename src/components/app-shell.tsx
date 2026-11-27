@@ -1,22 +1,14 @@
 "use client";
 
-import { AccessGate } from "@/components/access-gate";
+import { Dashboard } from "@/components/dashboard";
 import { useLedger } from "@/hooks/use-ledger";
 import { LocaleProvider, useLocale } from "@/hooks/use-locale";
-import { OwnerPanel } from "@/components/owner-panel";
-import { RoleGate } from "@/components/role-gate";
-import { WorkerPanel } from "@/components/worker-panel";
 
 function AppContent() {
   const { t } = useLocale();
   const {
     ready,
-    needsAccess,
-    urlCode,
-    unlock,
     syncError,
-    role,
-    setRole,
     data,
     addIncome,
     addDailyExpense,
@@ -33,43 +25,23 @@ function AppContent() {
     );
   }
 
-  if (needsAccess) {
-    return <AccessGate initialCode={urlCode} onUnlocked={unlock} />;
-  }
-
-  if (!role) {
-    return <RoleGate onSelect={setRole} />;
-  }
-
-  const banner = syncError ? (
-    <div className="mx-auto w-full max-w-lg px-4 pt-4">
-      <p className="rounded-2xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
-        Sync: {syncError}
-      </p>
-    </div>
-  ) : null;
-
-  if (role === "worker") {
-    return (
-      <>
-        {banner}
-        <WorkerPanel
-          data={data}
-          onSwitchRole={() => setRole(null)}
-          onAddIncome={addIncome}
-          onAddDailyExpense={addDailyExpense}
-          onAddMonthlyExpense={addMonthlyExpense}
-          onAddAliExpense={addAliExpense}
-          onRemove={removeItem}
-        />
-      </>
-    );
-  }
-
   return (
     <>
-      {banner}
-      <OwnerPanel data={data} onSwitchRole={() => setRole(null)} />
+      {syncError ? (
+        <div className="mx-auto w-full max-w-lg px-4 pt-4">
+          <p className="rounded-2xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+            Sync: {syncError}
+          </p>
+        </div>
+      ) : null}
+      <Dashboard
+        data={data}
+        onAddIncome={addIncome}
+        onAddDailyExpense={addDailyExpense}
+        onAddMonthlyExpense={addMonthlyExpense}
+        onAddAliExpense={addAliExpense}
+        onRemove={removeItem}
+      />
     </>
   );
 }

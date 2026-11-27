@@ -9,7 +9,6 @@ import {
   insertIncomeServer,
   insertMonthlyServer,
 } from "@/lib/ledger-server";
-import { requireWorkerRole, readRoleFromRequest } from "@/lib/role-session";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-admin";
 import type { LedgerData } from "@/lib/types";
 
@@ -28,14 +27,6 @@ function countItems(local: LedgerData) {
 export async function POST(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
-
-  // Allow migrate during first boot before a role cookie exists; once a role
-  // is chosen, only workers may push local rows.
-  const role = readRoleFromRequest(request);
-  if (role === "owner") {
-    const denied = requireWorkerRole(request);
-    if (denied) return denied;
-  }
 
   if (!hasSupabaseAdminConfig()) {
     return NextResponse.json(
