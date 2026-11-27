@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Download,
   Home,
@@ -8,6 +9,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetClose,
@@ -17,9 +20,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useLocale } from "@/hooks/use-locale";
+import { normalizeDateInput, todayISO } from "@/lib/format";
 
 interface OwnerDrawerProps {
-  onDownloadSummary: () => void;
+  onDownloadSummary: (date: string) => void;
   onSwitchRole: () => void;
 }
 
@@ -28,6 +32,7 @@ export function OwnerDrawer({
   onSwitchRole,
 }: OwnerDrawerProps) {
   const { t } = useLocale();
+  const [summaryDate, setSummaryDate] = useState(() => todayISO());
 
   return (
     <Sheet>
@@ -82,20 +87,41 @@ export function OwnerDrawer({
               icon={<Home className="h-4 w-4" />}
               active
             />
-            <SheetClose asChild>
-              <button
-                type="button"
-                onClick={onDownloadSummary}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-white/5"
-              >
-                <span className="text-[15px] font-medium text-white">
-                  {t("downloadTodaySummary")}
-                </span>
-                <span className="icon-tile">
-                  <Download className="h-4 w-4" />
-                </span>
-              </button>
-            </SheetClose>
+
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1c1c1e] px-3 py-3">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="summary-date"
+                  className="text-sm text-[#8e8e93]"
+                >
+                  {t("summaryDate")}
+                </Label>
+                <Input
+                  id="summary-date"
+                  type="date"
+                  value={summaryDate}
+                  onChange={(e) => {
+                    const next = normalizeDateInput(e.target.value);
+                    if (next) setSummaryDate(next);
+                  }}
+                  className="bg-[#2c2c2e] text-white"
+                />
+              </div>
+              <SheetClose asChild>
+                <button
+                  type="button"
+                  onClick={() => onDownloadSummary(summaryDate)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#24180e] px-3 py-3 text-left transition hover:bg-[#2e1e10]"
+                >
+                  <span className="text-[15px] font-medium text-[#e8872a]">
+                    {t("downloadTodaySummary")}
+                  </span>
+                  <span className="icon-tile icon-tile-active">
+                    <Download className="h-4 w-4" />
+                  </span>
+                </button>
+              </SheetClose>
+            </div>
           </nav>
 
           <div className="space-y-3 border-t border-white/5 px-4 py-5">

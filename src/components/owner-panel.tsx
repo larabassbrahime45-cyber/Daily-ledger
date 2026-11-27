@@ -107,8 +107,9 @@ export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
         ? `${Math.round(v / 1000)}k`
         : String(v);
 
-  function downloadTodaySummary() {
-    const content = buildTodaySummaryText(data, today, locale, {
+  function downloadTodaySummary(date: string) {
+    const day = normalizeDateInput(date) ?? todayISO();
+    const content = buildTodaySummaryText(data, day, locale, {
       title: t("downloadTodayTitle"),
       income: t("dailyIncome"),
       dailyExpenses: t("dailyExpenses"),
@@ -119,7 +120,7 @@ export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
       cash: t("cash"),
       bank: t("bankPrefix"),
     });
-    downloadTextFile(`${t("summaryFileName")}-${today}.txt`, content);
+    downloadTextFile(`${t("summaryFileName")}-${day}.txt`, content);
   }
 
   return (
