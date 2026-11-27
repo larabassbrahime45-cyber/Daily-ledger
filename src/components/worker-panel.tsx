@@ -78,20 +78,20 @@ export function WorkerPanel({
   );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
+    <div className="app-bg mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
       <RoleSwitchBar role="worker" onSwitch={onSwitchRole} />
 
-      <section className="animate-fade-up rounded-2xl bg-[#12352c] p-5 text-white shadow-[0_20px_50px_-28px_rgba(18,53,44,0.8)]">
-        <p className="text-sm text-white/70">{t("todaySummary")}</p>
+      <section className="animate-fade-up glass-card rounded-[1.5rem] p-5 text-white">
+        <p className="text-sm text-[#8e8e93]">{t("todaySummary")}</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div>
-            <p className="text-xs text-white/60">{t("income")}</p>
+            <p className="text-xs text-[#8e8e93]">{t("income")}</p>
             <p className="font-heading text-xl font-semibold">
               {formatIQD(todayIncome, locale)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-white/60">{t("dailyExpenses")}</p>
+            <p className="text-xs text-[#8e8e93]">{t("dailyExpenses")}</p>
             <p className="font-heading text-xl font-semibold">
               {formatIQD(todayDaily, locale)}
             </p>
@@ -100,7 +100,7 @@ export function WorkerPanel({
       </section>
 
       <Tabs defaultValue="income" className="animate-fade-up-delay w-full">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-[#e7f0ea] p-1 sm:grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-[#1c1c1e] p-1 sm:grid-cols-4">
           <TabsTrigger value="income" className="text-xs sm:text-sm">
             {t("tabIncome")}
           </TabsTrigger>
@@ -154,7 +154,7 @@ export function WorkerPanel({
         </TabsContent>
 
         <TabsContent value="monthly" className="mt-4 space-y-4">
-          <p className="rounded-xl bg-[#fff7e6] px-3 py-2 text-sm text-[#7a5a12]">
+          <p className="rounded-2xl bg-[#2a2118] px-3 py-2 text-sm text-[#e8872a]">
             {t("monthlyNotePrefix")} {formatMonthLabel(month, locale)}{" "}
             {t("monthlyNoteSuffix")}
           </p>
@@ -237,9 +237,9 @@ function IncomeForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm"
+      className="space-y-4 glass-card rounded-[1.35rem] p-4"
     >
-      <h2 className="font-heading text-lg font-semibold text-[#12352c]">
+      <h2 className="font-heading text-lg font-semibold text-white">
         {t("registerIncome")}
       </h2>
       <MoneyInput
@@ -291,7 +291,7 @@ function IncomeForm({
       </div>
       <Button
         type="submit"
-        className="w-full bg-[#1f6b57] text-white hover:bg-[#185445]"
+        className="w-full rounded-2xl bg-[#e8872a] text-[#1a0f05] hover:bg-[#f09a3d]"
       >
         <Plus className="ms-1 h-4 w-4" />
         {t("addTransaction")}
@@ -335,7 +335,7 @@ function ExpenseForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm"
+      className="space-y-4 glass-card rounded-[1.35rem] p-4"
     >
       <MoneyInput
         id="expense-amount"
@@ -363,7 +363,7 @@ function ExpenseForm({
       </div>
       <Button
         type="submit"
-        className="w-full bg-[#1f6b57] text-white hover:bg-[#185445]"
+        className="w-full rounded-2xl bg-[#e8872a] text-[#1a0f05] hover:bg-[#f09a3d]"
       >
         <Plus className="ms-1 h-4 w-4" />
         {submitLabel}
@@ -387,11 +387,11 @@ function EntryList({
 
   return (
     <div className="space-y-3">
-      <h3 className="font-heading text-base font-semibold text-[#12352c]">
+      <h3 className="font-heading text-base font-semibold text-white">
         {title}
       </h3>
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#1f6b57]/25 bg-white/50 px-4 py-6 text-center text-sm text-[#5f7a70]">
+        <p className="rounded-xl border border-dashed border-white/15 bg-[#1c1c1e] px-4 py-6 text-center text-sm text-[#8e8e93]">
           {empty}
         </p>
       ) : (
@@ -399,11 +399,11 @@ function EntryList({
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[#1f6b57]/10 bg-white/85 px-3 py-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1c1c1e] px-3 py-3"
             >
               <div className="min-w-0">
-                <p className="font-semibold text-[#12352c]">{item.primary}</p>
-                <p className="truncate text-sm text-[#5f7a70]">
+                <p className="font-semibold text-white">{item.primary}</p>
+                <p className="truncate text-sm text-[#8e8e93]">
                   {item.secondary}
                 </p>
               </div>
@@ -412,7 +412,7 @@ function EntryList({
                 variant="outline"
                 size="sm"
                 onClick={() => onRemove(item.id)}
-                className="shrink-0 border-destructive/30 bg-white text-destructive hover:bg-destructive/10"
+                className="shrink-0 border-[#ff453a]/40 bg-[#2c2c2e] text-[#ff453a] hover:bg-[#3a2020]"
                 aria-label={t("delete")}
               >
                 <Trash2 className="h-4 w-4" />

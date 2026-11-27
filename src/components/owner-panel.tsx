@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { Download, MoreVertical } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -17,13 +16,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { OwnerDrawer } from "@/components/owner-drawer";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
 import {
@@ -45,14 +38,14 @@ import {
 import type { LedgerData } from "@/lib/types";
 
 const CHART_COLORS = [
-  "#1f6b57",
-  "#c4a35a",
-  "#2f8f75",
-  "#8b6b2e",
-  "#4a7c6f",
-  "#d4b96a",
-  "#165a4a",
-  "#a8893f",
+  "#e8872a",
+  "#34c759",
+  "#ff9f0a",
+  "#64d2ff",
+  "#bf5af2",
+  "#ff453a",
+  "#ffd60a",
+  "#ac8e68",
 ];
 
 interface OwnerPanelProps {
@@ -96,20 +89,12 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   }));
 
   const tooltipDir = dir === "rtl" ? "rtl" : "ltr";
-  const compactAxis = (v: number) => {
-    if (locale === "ar") {
-      return v >= 1_000_000
-        ? `${Math.round(v / 1_000_000)}م`
-        : v >= 1000
-          ? `${Math.round(v / 1000)}أ`
-          : String(v);
-    }
-    return v >= 1_000_000
+  const compactAxis = (v: number) =>
+    v >= 1_000_000
       ? `${Math.round(v / 1_000_000)}M`
       : v >= 1000
         ? `${Math.round(v / 1000)}k`
         : String(v);
-  };
 
   function downloadTodaySummary() {
     const content = buildTodaySummaryText(data, today, locale, {
@@ -127,35 +112,20 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
+    <div className="app-bg mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
       <RoleSwitchBar
         role="owner"
         onSwitch={onSwitchRole}
         trailing={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                className="border-[#1f6b57]/25 bg-white/70 text-[#1f6b57]"
-                aria-label="Menu"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-56">
-              <DropdownMenuItem onClick={downloadTodaySummary}>
-                <Download className="h-4 w-4" />
-                {t("downloadTodaySummary")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <OwnerDrawer
+            onDownloadSummary={downloadTodaySummary}
+            onSwitchRole={onSwitchRole}
+          />
         }
       />
 
-      <section className="animate-fade-up rounded-2xl bg-[#12352c] p-5 text-white shadow-[0_20px_50px_-28px_rgba(18,53,44,0.8)]">
-        <p className="text-sm text-white/70">
+      <section className="animate-fade-up glass-card rounded-[1.5rem] p-5">
+        <p className="text-sm text-[#8e8e93]">
           {t("today")} — {formatDayLabel(today, locale)}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-4">
@@ -175,8 +145,8 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         </div>
       </section>
 
-      <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
-        <h2 className="font-heading text-lg font-semibold text-[#12352c]">
+      <section className="animate-fade-up-delay space-y-3 glass-card rounded-[1.5rem] p-4">
+        <h2 className="font-heading text-lg font-semibold text-white">
           {t("monthSummary")} {formatMonthLabel(month, locale)}
         </h2>
         <div className="grid grid-cols-2 gap-3">
@@ -208,8 +178,8 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         </div>
       </section>
 
-      <section className="animate-fade-up-delay2 space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
-        <h2 className="font-heading text-lg font-semibold text-[#12352c]">
+      <section className="animate-fade-up-delay2 space-y-3 glass-card rounded-[1.5rem] p-4">
+        <h2 className="font-heading text-lg font-semibold text-white">
           {t("incomeProfitByDays")}
         </h2>
         <div className="h-64 w-full" dir="ltr">
@@ -218,26 +188,32 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
               data={profitChartData}
               margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#d5e5de" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#3a3a3c" />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 10 }}
+                tick={{ fontSize: 10, fill: "#8e8e93" }}
                 interval="preserveStartEnd"
               />
               <YAxis
-                tick={{ fontSize: 10 }}
+                tick={{ fontSize: 10, fill: "#8e8e93" }}
                 width={48}
                 tickFormatter={compactAxis}
               />
               <Tooltip
                 formatter={(value) => formatIQD(Number(value ?? 0), locale)}
-                contentStyle={{ direction: tooltipDir, borderRadius: 12 }}
+                contentStyle={{
+                  direction: tooltipDir,
+                  borderRadius: 16,
+                  background: "#1c1c1e",
+                  border: "1px solid #3a3a3c",
+                  color: "#f5f5f7",
+                }}
               />
               <Legend />
               <Line
                 type="monotone"
                 dataKey={incomeKey}
-                stroke="#1f6b57"
+                stroke="#e8872a"
                 strokeWidth={2.5}
                 dot={{ r: 3 }}
                 activeDot={{ r: 5 }}
@@ -245,7 +221,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
               <Line
                 type="monotone"
                 dataKey={profitKey}
-                stroke="#c4a35a"
+                stroke="#34c759"
                 strokeWidth={2.5}
                 dot={{ r: 3 }}
               />
@@ -254,12 +230,12 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         </div>
       </section>
 
-      <section className="animate-fade-up-delay2 space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
-        <h2 className="font-heading text-lg font-semibold text-[#12352c]">
+      <section className="animate-fade-up-delay2 space-y-3 glass-card rounded-[1.5rem] p-4">
+        <h2 className="font-heading text-lg font-semibold text-white">
           {t("incomeSourcesTitle")}
         </h2>
         {bySource.length === 0 ? (
-          <p className="py-8 text-center text-sm text-[#5f7a70]">
+          <p className="py-8 text-center text-sm text-[#8e8e93]">
             {t("noIncomeThisMonth")}
           </p>
         ) : (
@@ -286,7 +262,13 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
                   </Pie>
                   <Tooltip
                     formatter={(value) => formatIQD(Number(value ?? 0), locale)}
-                    contentStyle={{ direction: tooltipDir, borderRadius: 12 }}
+                    contentStyle={{
+                      direction: tooltipDir,
+                      borderRadius: 16,
+                      background: "#1c1c1e",
+                      border: "1px solid #3a3a3c",
+                      color: "#f5f5f7",
+                    }}
                   />
                   <Legend />
                 </PieChart>
@@ -298,28 +280,34 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
                   data={bySource}
                   margin={{ top: 4, right: 4, left: 0, bottom: 24 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#d5e5de" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#3a3a3c" />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 11 }}
+                    tick={{ fontSize: 11, fill: "#8e8e93" }}
                     interval={0}
                     angle={-15}
                     textAnchor="end"
                     height={50}
                   />
                   <YAxis
-                    tick={{ fontSize: 10 }}
+                    tick={{ fontSize: 10, fill: "#8e8e93" }}
                     width={48}
                     tickFormatter={compactAxis}
                   />
                   <Tooltip
                     formatter={(value) => formatIQD(Number(value ?? 0), locale)}
-                    contentStyle={{ direction: tooltipDir, borderRadius: 12 }}
+                    contentStyle={{
+                      direction: tooltipDir,
+                      borderRadius: 16,
+                      background: "#1c1c1e",
+                      border: "1px solid #3a3a3c",
+                      color: "#f5f5f7",
+                    }}
                   />
                   <Bar
                     dataKey="value"
                     name={t("chartIncomeBar")}
-                    radius={[8, 8, 0, 0]}
+                    radius={[10, 10, 0, 0]}
                   >
                     {bySource.map((entry, index) => (
                       <Cell
@@ -349,9 +337,9 @@ function Stat({
 }) {
   return (
     <div>
-      <p className="text-xs text-white/60">{label}</p>
+      <p className="text-xs text-[#8e8e93]">{label}</p>
       <p
-        className={`mt-1 font-heading font-semibold ${emphasize ? "text-xl text-[#e8d5a3]" : "text-lg"}`}
+        className={`mt-1 font-heading font-semibold ${emphasize ? "text-xl text-[#e8872a]" : "text-lg text-white"}`}
       >
         {value}
       </p>
@@ -374,13 +362,13 @@ function MiniStat({
 }) {
   return (
     <div
-      className={`rounded-xl px-3 py-3 ${muted ? "bg-[#fff7e6]" : "bg-[#eef6f2]"} ${className}`}
+      className={`rounded-2xl px-3 py-3 ${muted ? "bg-[#2a2118]" : "bg-[#2c2c2e]"} ${className}`}
     >
-      <p className={`text-xs ${muted ? "text-[#7a5a12]" : "text-[#5f7a70]"}`}>
+      <p className={`text-xs ${muted ? "text-[#e8872a]/80" : "text-[#8e8e93]"}`}>
         {label}
         {muted && mutedHint ? ` ${mutedHint}` : ""}
       </p>
-      <p className="mt-1 font-heading text-base font-semibold text-[#12352c]">
+      <p className="mt-1 font-heading text-base font-semibold text-white">
         {value}
       </p>
     </div>

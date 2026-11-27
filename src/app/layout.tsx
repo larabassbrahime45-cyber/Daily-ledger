@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Source_Sans_3 } from "next/font/google";
+import { Manrope, Syne } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const manrope = Manrope({
+  variable: "--font-sans-face",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const syne = Syne({
   variable: "--font-heading-face",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
-});
-
-const sourceSans = Source_Sans_3({
-  variable: "--font-sans-face",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "Daily Ledger",
   },
   icons: {
@@ -41,7 +41,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#12352c",
+  themeColor: "#0f0f10",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -49,9 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       dir="ltr"
-      className={`${fraunces.variable} ${sourceSans.variable} h-full antialiased`}
+      className={`${manrope.variable} ${syne.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans text-[#12352c]">
+      <body className="min-h-full flex flex-col bg-background font-sans text-foreground">
         {children}
       </body>
     </html>

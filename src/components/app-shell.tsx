@@ -22,7 +22,7 @@ function AppContent() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#eef5f1] text-[#1f6b57]">
+      <div className="flex min-h-dvh items-center justify-center app-bg text-[#e8872a]">
         {t("loading")}
       </div>
     );
@@ -34,8 +34,7 @@ function AppContent() {
 
   if (role === "worker") {
     return (
-      <div className="app-bg min-h-dvh">
-        <WorkerPanel
+      <WorkerPanel
           data={data}
           onSwitchRole={() => setRole(null)}
           onAddIncome={addIncome}
@@ -44,15 +43,10 @@ function AppContent() {
           onAddAliExpense={addAliExpense}
           onRemove={removeItem}
         />
-      </div>
     );
   }
 
-  return (
-    <div className="app-bg min-h-dvh">
-      <OwnerPanel data={data} onSwitchRole={() => setRole(null)} />
-    </div>
-  );
+  return <OwnerPanel data={data} onSwitchRole={() => setRole(null)} />;
 }
 
 export function AppShell() {
