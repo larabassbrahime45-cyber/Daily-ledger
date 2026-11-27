@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { loadLedger, loadRole, saveRole, clearLocalLedger } from "@/lib/storage";
 import {
   apiDelete,
@@ -36,7 +36,6 @@ export function useLedger() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [role, setRoleState] = useState<Role | null>(null);
   const [data, setData] = useState<LedgerData>(EMPTY);
-  const roleRef = useRef<Role | null>(null);
 
   const refresh = useCallback(async () => {
     const next = await apiFetchLedger();
@@ -56,11 +55,10 @@ export function useLedger() {
     async function boot() {
       const savedRole = loadRole();
       setRoleState(savedRole);
-      roleRef.current = savedRole;
 
       try {
         if (savedRole) {
-          await apiSetRole(savedRole).catch(() => null);
+          await apiSetRole(savedRole);
         }
 
         const remote = await apiFetchLedger();
@@ -75,7 +73,7 @@ export function useLedger() {
         }
 
         const local = loadLedger();
-        const next = await apiMigrateLedger(local, savedRole);
+        const next = await apiMigrateLedger(local);
         if (cancelled) return;
         setData(next);
         clearLocalLedger();
@@ -109,27 +107,23 @@ export function useLedger() {
     return () => window.clearInterval(id);
   }, [ready, refresh]);
 
-  const setRole = useCallback((next: Role | null) => {
+  const setRole = useCallback(async (next: Role | null) => {
     setRoleState(next);
-    roleRef.current = next;
     saveRole(next);
-    void apiSetRole(next).catch(() => null);
+    await apiSetRole(next);
   }, []);
 
   const addIncome = useCallback(
     async (
       input: Omit<IncomeEntry, "id" | "createdAt" | "date"> & { date?: string },
     ) => {
-      const created = await apiInsertIncome(
-        {
-          date: input.date ?? todayISO(),
-          amount: input.amount,
-          kind: input.kind,
-          bankName: input.bankName,
-          note: input.note,
-        },
-        roleRef.current,
-      );
+      const created = await apiInsertIncome({
+        date: input.date ?? todayISO(),
+        amount: input.amount,
+        kind: input.kind,
+        bankName: input.bankName,
+        note: input.note,
+      });
       setData((prev) => ({
         ...prev,
         incomes: [created, ...prev.incomes.filter((i) => i.id !== created.id)],
@@ -143,15 +137,12 @@ export function useLedger() {
     async (
       input: Omit<DailyExpense, "id" | "createdAt" | "date"> & { date?: string },
     ) => {
-      const created = await apiInsertDaily(
-        {
-          date: input.date ?? todayISO(),
-          amount: input.amount,
-          description: input.description,
-          location: input.location,
-        },
-        roleRef.current,
-      );
+      const created = await apiInsertDaily({
+        date: input.date ?? todayISO(),
+        amount: input.amount,
+        description: input.description,
+        location: input.location,
+      });
       setData((prev) => ({
         ...prev,
         dailyExpenses: [
@@ -170,15 +161,12 @@ export function useLedger() {
         month?: string;
       },
     ) => {
-      const created = await apiInsertMonthly(
-        {
-          month: input.month ?? currentMonthISO(),
-          amount: input.amount,
-          description: input.description,
-          location: input.location,
-        },
-        roleRef.current,
-      );
+      const created = await apiInsertMonthly({
+        month: input.month ?? currentMonthISO(),
+        amount: input.amount,
+        description: input.description,
+        location: input.location,
+      });
       setData((prev) => ({
         ...prev,
         monthlyExpenses: [
@@ -195,15 +183,12 @@ export function useLedger() {
     async (
       input: Omit<AliExpense, "id" | "createdAt" | "date"> & { date?: string },
     ) => {
-      const created = await apiInsertAli(
-        {
-          date: input.date ?? todayISO(),
-          amount: input.amount,
-          description: input.description,
-          location: input.location,
-        },
-        roleRef.current,
-      );
+      const created = await apiInsertAli({
+        date: input.date ?? todayISO(),
+        amount: input.amount,
+        description: input.description,
+        location: input.location,
+      });
       setData((prev) => ({
         ...prev,
         aliExpenses: [
@@ -221,7 +206,7 @@ export function useLedger() {
       kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
       id: string,
     ) => {
-      await apiDelete(kind, id, roleRef.current);
+      await apiDelete(kind, id);
       setData((prev) => ({
         ...prev,
         [kind]: prev[kind].filter((item) => item.id !== id),

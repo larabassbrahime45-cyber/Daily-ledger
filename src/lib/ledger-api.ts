@@ -9,11 +9,6 @@ import type {
   Role,
 } from "@/lib/types";
 
-function roleHeaders(role?: Role | null): HeadersInit {
-  if (!role) return {};
-  return { "x-ledger-role": role };
-}
-
 async function parseJson<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -43,17 +38,11 @@ export async function apiFetchLedger(): Promise<
   return parseJson(res);
 }
 
-export async function apiMigrateLedger(
-  local: LedgerData,
-  role?: Role | null,
-): Promise<LedgerData> {
+export async function apiMigrateLedger(local: LedgerData): Promise<LedgerData> {
   const res = await fetch("/api/ledger/migrate", {
     method: "POST",
     credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...roleHeaders(role),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(local),
   });
   return parseJson(res);
@@ -64,15 +53,11 @@ export async function apiInsertIncome(
     id?: string;
     createdAt?: string;
   },
-  role?: Role | null,
 ) {
   const res = await fetch("/api/ledger/incomes", {
     method: "POST",
     credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...roleHeaders(role),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entry),
   });
   return parseJson<IncomeEntry>(res);
@@ -83,15 +68,11 @@ export async function apiInsertDaily(
     id?: string;
     createdAt?: string;
   },
-  role?: Role | null,
 ) {
   const res = await fetch("/api/ledger/daily", {
     method: "POST",
     credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...roleHeaders(role),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entry),
   });
   return parseJson<DailyExpense>(res);
@@ -102,15 +83,11 @@ export async function apiInsertMonthly(
     id?: string;
     createdAt?: string;
   },
-  role?: Role | null,
 ) {
   const res = await fetch("/api/ledger/monthly", {
     method: "POST",
     credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...roleHeaders(role),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entry),
   });
   return parseJson<MonthlyExpense>(res);
@@ -121,15 +98,11 @@ export async function apiInsertAli(
     id?: string;
     createdAt?: string;
   },
-  role?: Role | null,
 ) {
   const res = await fetch("/api/ledger/ali", {
     method: "POST",
     credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...roleHeaders(role),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(entry),
   });
   return parseJson<AliExpense>(res);
@@ -138,14 +111,12 @@ export async function apiInsertAli(
 export async function apiDelete(
   kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
   id: string,
-  role?: Role | null,
 ) {
   const res = await fetch(
     `/api/ledger?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`,
     {
       method: "DELETE",
       credentials: "same-origin",
-      headers: roleHeaders(role),
     },
   );
   await parseJson<{ ok: boolean }>(res);

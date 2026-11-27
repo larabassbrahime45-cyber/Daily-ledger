@@ -7,7 +7,7 @@ import { useLocale } from "@/hooks/use-locale";
 import type { Role } from "@/lib/types";
 
 interface RoleGateProps {
-  onSelect: (role: Role) => void;
+  onSelect: (role: Role) => void | Promise<void>;
 }
 
 export function RoleGate({ onSelect }: RoleGateProps) {
@@ -31,7 +31,7 @@ export function RoleGate({ onSelect }: RoleGateProps) {
         <div className="animate-fade-up-delay grid gap-4">
           <button
             type="button"
-            onClick={() => onSelect("worker")}
+            onClick={() => void onSelect("worker")}
             className="group flex items-center gap-4 rounded-[1.35rem] border border-white/10 bg-[#1c1c1e] p-5 text-left shadow-[0_20px_50px_-28px_rgba(0,0,0,0.8)] transition duration-300 hover:-translate-y-0.5 hover:border-[#e8872a]/40"
           >
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2c2c2e] text-[#e8872a] transition group-hover:scale-105 group-hover:border group-hover:border-[#e8872a]">
@@ -46,7 +46,7 @@ export function RoleGate({ onSelect }: RoleGateProps) {
 
           <button
             type="button"
-            onClick={() => onSelect("owner")}
+            onClick={() => void onSelect("owner")}
             className="group flex items-center gap-4 rounded-[1.35rem] border border-[#e8872a]/35 bg-[#1a120a] p-5 text-left text-white shadow-[0_20px_50px_-20px_rgba(232,135,42,0.45)] transition duration-300 hover:-translate-y-0.5"
           >
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#e8872a] text-[#1a0f05] transition group-hover:scale-105">

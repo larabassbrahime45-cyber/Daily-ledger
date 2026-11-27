@@ -26,6 +26,6 @@ export async function POST(request: Request) {
     { ok: true, role },
     { headers: { "Cache-Control": "private, no-store" } },
   );
-  response.headers.append("Set-Cookie", roleCookieHeader(role));
+  response.headers.append("Set-Cookie", roleCookieHeader(role, request));
   return response;
 }

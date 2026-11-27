@@ -7,11 +7,8 @@ export function parseRole(value: string | undefined | null): Role | null {
   return null;
 }
 
+/** Role comes only from the HttpOnly cookie — never from a client-controlled header. */
 export function readRoleFromRequest(request: Request): Role | null {
-  const header = request.headers.get("x-ledger-role");
-  const fromHeader = parseRole(header);
-  if (fromHeader) return fromHeader;
-
   const cookie = request.headers.get("cookie") ?? "";
   const match = cookie
     .split(";")
@@ -21,11 +18,20 @@ export function readRoleFromRequest(request: Request): Role | null {
   return parseRole(decodeURIComponent(match.slice(ROLE_COOKIE.length + 1)));
 }
 
-export function roleCookieHeader(role: Role | null) {
-  if (!role) {
-    return `${ROLE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
-  }
-  return `${ROLE_COOKIE}=${encodeURIComponent(role)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
+export function roleCookieHeader(role: Role | null, request?: Request) {
+  const secure =
+    !request ||
+    new URL(request.url).protocol === "https:" ||
+    process.env.NODE_ENV === "production" ||
+    Boolean(process.env.CURSOR_APP_ID) ||
+    Boolean(process.env.VERCEL);
+
+  const base =
+    role === null
+      ? `${ROLE_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`
+      : `${ROLE_COOKIE}=${encodeURIComponent(role)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`;
+
+  return secure ? `${base}; Secure` : base;
 }
 
 /** Mutations (create/delete/migrate) are worker-only; owner is read-only on the API. */
