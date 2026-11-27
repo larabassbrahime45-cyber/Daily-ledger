@@ -12,6 +12,9 @@ import type {
 async function parseJson<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error("Unauthorized");
+    }
     const message =
       body && typeof body === "object" && "error" in body
         ? String((body as { error: string }).error)

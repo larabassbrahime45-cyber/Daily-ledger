@@ -1,5 +1,6 @@
 "use client";
 
+import { AccessGate } from "@/components/access-gate";
 import { useLedger } from "@/hooks/use-ledger";
 import { LocaleProvider, useLocale } from "@/hooks/use-locale";
 import { OwnerPanel } from "@/components/owner-panel";
@@ -10,6 +11,9 @@ function AppContent() {
   const { t } = useLocale();
   const {
     ready,
+    needsAccess,
+    urlCode,
+    unlock,
     syncError,
     role,
     setRole,
@@ -27,6 +31,10 @@ function AppContent() {
         {t("loading")}
       </div>
     );
+  }
+
+  if (needsAccess) {
+    return <AccessGate initialCode={urlCode} onUnlocked={unlock} />;
   }
 
   if (!role) {

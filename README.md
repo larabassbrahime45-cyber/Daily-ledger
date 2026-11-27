@@ -26,16 +26,17 @@ The interface is English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily,
 
 Ledger records live in **Supabase Postgres**. The browser never talks to Supabase directly and never receives project URL or keys.
 
-- Authenticated API routes under `/api/ledger/*` (verified Cursor identity required)
+- API routes require either a verified Cursor identity **or** a shared access cookie
+- Public sharing: set `LEDGER_ACCESS_CODE` and send `https://your-app/?code=YOUR_CODE`
 - Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
 - Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
-- Schema is applied automatically by the server when the DB password is configured
 
 Bind these secrets for the published app:
 
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 - `SUPABASE_DB_PASSWORD`
+- `LEDGER_ACCESS_CODE` (required for Public links without Cursor login)
 
 Devices sync by polling the same authenticated API every few seconds.
 
