@@ -52,3 +52,13 @@ export const EMPTY_LEDGER: LedgerData = {
   monthlyExpenses: [],
   aliExpenses: [],
 };
+
+export const COMMON_BANKS = [
+  "Bankily",
+  "Masrifi",
+  "BCI",
+  "Click",
+  "Sedad",
+  "Bim",
+];
+

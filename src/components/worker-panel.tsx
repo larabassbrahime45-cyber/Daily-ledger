@@ -18,7 +18,7 @@ import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
 import { formatIQD, formatMonthLabel, todayISO } from "@/lib/format";
 import { filterByDate, filterByMonth, sum } from "@/lib/calculations";
-import type { LedgerData, PaymentKind } from "@/lib/types";
+import { COMMON_BANKS, type LedgerData, type PaymentKind } from "@/lib/types";
 
 interface WorkerPanelProps {
   data: LedgerData;
@@ -252,14 +252,19 @@ function IncomeForm({
       </div>
       {kind === "bank" && (
         <div className="space-y-2">
-          <Label htmlFor="bank-name">{t("bankName")}</Label>
-          <Input
-            id="bank-name"
-            value={bankName}
-            onChange={(e) => setBankName(e.target.value)}
-            placeholder={t("typeBankName")}
-            autoComplete="off"
-          />
+          <Label>{t("bankName")}</Label>
+          <Select value={bankName} onValueChange={setBankName}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={t("chooseBank")} />
+            </SelectTrigger>
+            <SelectContent>
+              {COMMON_BANKS.map((bank) => (
+                <SelectItem key={bank} value={bank}>
+                  {bank}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       )}
       <div className="space-y-2">

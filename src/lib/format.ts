@@ -1,15 +1,16 @@
 import type { Locale } from "./i18n";
 
 function intlLocale(locale: Locale) {
-  return locale === "ar" ? "ar-IQ" : "en-US";
+  return locale === "ar" ? "ar-MR" : "en-MR";
 }
 
-export function formatIQD(amount: number, locale: Locale = "ar") {
+/** Format amount in Mauritanian ouguiya (أوقية / MRU). */
+export function formatIQD(amount: number, locale: Locale = "en") {
   const formatted = new Intl.NumberFormat(intlLocale(locale), {
     style: "decimal",
     maximumFractionDigits: 0,
   }).format(amount);
-  return locale === "ar" ? `${formatted} د.ع` : `${formatted} IQD`;
+  return locale === "ar" ? `${formatted} أوقية` : `${formatted} MRU`;
 }
 
 export function todayISO() {
@@ -23,7 +24,7 @@ export function currentMonthISO() {
   return todayISO().slice(0, 7);
 }
 
-export function formatDayLabel(date: string, locale: Locale = "ar") {
+export function formatDayLabel(date: string, locale: Locale = "en") {
   const d = new Date(`${date}T12:00:00`);
   return new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
@@ -32,7 +33,7 @@ export function formatDayLabel(date: string, locale: Locale = "ar") {
   }).format(d);
 }
 
-export function formatMonthLabel(month: string, locale: Locale = "ar") {
+export function formatMonthLabel(month: string, locale: Locale = "en") {
   const d = new Date(`${month}-01T12:00:00`);
   return new Intl.DateTimeFormat(intlLocale(locale), {
     month: "long",
