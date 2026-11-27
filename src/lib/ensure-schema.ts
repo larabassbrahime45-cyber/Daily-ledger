@@ -1,18 +1,11 @@
 import pg from "pg";
 import { errorMessage } from "@/lib/errors";
 import { LEDGER_SCHEMA_SQL } from "@/lib/ledger-sql";
+import { projectRefFromSupabaseUrl } from "@/lib/supabase-url";
 
 let ensured = false;
 let lastFailure: string | null = null;
 let workingConnectionString: string | null = null;
-
-function projectRefFromUrl(url: string) {
-  try {
-    return new URL(url).hostname.split(".")[0] ?? "";
-  } catch {
-    return "";
-  }
-}
 
 function isSupabaseHost(connectionString: string) {
   return (
@@ -33,17 +26,11 @@ const POOLER_REGIONS = [
 
 function connectionAttempts(ref: string, password: string) {
   const encoded = encodeURIComponent(password);
-  const urls: string[] = [];
-  // Prefer IPv4 pooler first — direct db.* hosts are often IPv6-only.
-  for (const region of POOLER_REGIONS) {
-    urls.push(
+  // Pooler only — direct db.* hosts are often IPv6-only / ENOTFOUND on app hosts.
+  return POOLER_REGIONS.map(
+    (region) =>
       `postgresql://postgres.${ref}:${encoded}@aws-0-${region}.pooler.supabase.com:6543/postgres`,
-    );
-  }
-  urls.push(
-    `postgresql://postgres:${encoded}@db.${ref}.supabase.co:5432/postgres`,
   );
-  return urls;
 }
 
 async function applyWith(connectionString: string, relaxTls: boolean) {
@@ -75,8 +62,7 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
   if (ensured) return { ok: true };
 
   const password = process.env.SUPABASE_DB_PASSWORD?.trim() ?? "";
-  const url = process.env.SUPABASE_URL?.trim() ?? "";
-  const ref = projectRefFromUrl(url);
+  const ref = projectRefFromSupabaseUrl(process.env.SUPABASE_URL ?? "");
 
   if (!password || !ref) {
     lastFailure = "Database password or URL is not configured";
@@ -101,8 +87,6 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
 
   for (let i = 0; i < attempts.length; i += 3) {
     const batch = attempts.slice(i, i + 3);
-    // Try strict TLS first, then relaxed TLS only for known Supabase hosts
-    // (pooler often presents a chain Node rejects as self-signed).
     for (const relaxTls of [false, true]) {
       const results = await Promise.all(
         batch.map(async (connectionString) => {
@@ -138,4 +122,9 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
 
 export function schemaFailureMessage() {
   return lastFailure;
+}
+
+export function markSchemaEnsured() {
+  ensured = true;
+  lastFailure = null;
 }

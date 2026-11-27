@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { ensureSchema, schemaFailureMessage } from "@/lib/ensure-schema";
+import {
+  ensureSchema,
+  markSchemaEnsured,
+  schemaFailureMessage,
+} from "@/lib/ensure-schema";
 import { errorMessage } from "@/lib/errors";
 import {
   deleteLedgerServer,
@@ -24,6 +28,43 @@ function json(data: unknown, status = 200) {
   });
 }
 
+function needsSchema(message: string) {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("could not find the table") ||
+    lower.includes("schema cache") ||
+    lower.includes("does not exist") ||
+    lower.includes("pgrst205")
+  );
+}
+
+async function loadLedgerWithSchemaFallback() {
+  try {
+    const data = await fetchLedgerServer();
+    markSchemaEnsured();
+    return { data };
+  } catch (firstError) {
+    const firstMessage = errorMessage(firstError, "Failed to load ledger");
+    if (!needsSchema(firstMessage)) {
+      return { error: firstMessage };
+    }
+
+    const schema = await ensureSchema();
+    try {
+      const data = await fetchLedgerServer();
+      return { data };
+    } catch (secondError) {
+      const message = errorMessage(secondError, "Failed to load ledger");
+      const schemaHint = schema.ok
+        ? undefined
+        : schema.error ?? schemaFailureMessage() ?? undefined;
+      return {
+        error: schemaHint ? `${message} (schema setup: ${schemaHint})` : message,
+      };
+    }
+  }
+}
+
 export async function GET(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
@@ -36,25 +77,11 @@ export async function GET(request: Request) {
     });
   }
 
-  const schema = await ensureSchema();
-
-  try {
-    const data = await fetchLedgerServer();
-    return json({ ...data, configured: true });
-  } catch (error) {
-    const message = errorMessage(error, "Failed to load ledger");
-    const schemaHint = schema.ok
-      ? undefined
-      : schema.error ?? schemaFailureMessage() ?? undefined;
-    return json(
-      {
-        error: schemaHint
-          ? `${message} (schema setup: ${schemaHint})`
-          : message,
-      },
-      500,
-    );
+  const result = await loadLedgerWithSchemaFallback();
+  if ("error" in result && result.error) {
+    return json({ error: result.error }, 500);
   }
+  return json({ ...result.data, configured: true });
 }
 
 type DeleteKind = "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses";
@@ -87,12 +114,20 @@ export async function DELETE(request: Request) {
     return json({ error: "kind and id are required" }, 400);
   }
 
-  await ensureSchema();
-
   try {
     await deleteLedgerServer(kindRaw, id);
     return json({ ok: true });
   } catch (error) {
-    return json({ error: errorMessage(error, "Failed to delete") }, 500);
+    const message = errorMessage(error, "Failed to delete");
+    if (needsSchema(message)) {
+      await ensureSchema();
+      try {
+        await deleteLedgerServer(kindRaw, id);
+        return json({ ok: true });
+      } catch (retryError) {
+        return json({ error: errorMessage(retryError, "Failed to delete") }, 500);
+      }
+    }
+    return json({ error: message }, 500);
   }
 }
