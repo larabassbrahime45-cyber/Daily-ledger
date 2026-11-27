@@ -1,6 +1,6 @@
 # Daily Ledger
 
-Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard — no login screen and no role gate.
+Mobile-friendly web app to track business income and expenses. Choose Worker (entry) or Owner (reports). No Cursor login screen on the public app link.
 
 ## What it does
 

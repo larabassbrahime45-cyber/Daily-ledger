@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Home, MoreVertical, Wallet } from "lucide-react";
+import {
+  Download,
+  Home,
+  LogOut,
+  MoreVertical,
+  Wallet,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,9 +24,13 @@ import { normalizeDateInput, todayISO } from "@/lib/format";
 
 interface OwnerDrawerProps {
   onDownloadSummary: (date: string) => void;
+  onSwitchRole: () => void;
 }
 
-export function OwnerDrawer({ onDownloadSummary }: OwnerDrawerProps) {
+export function OwnerDrawer({
+  onDownloadSummary,
+  onSwitchRole,
+}: OwnerDrawerProps) {
   const { t } = useLocale();
   const [summaryDate, setSummaryDate] = useState(() => todayISO());
 
@@ -54,7 +64,7 @@ export function OwnerDrawer({ onDownloadSummary }: OwnerDrawerProps) {
                     {t("brand")}
                   </SheetTitle>
                   <p className="text-left text-sm text-[#8e8e93]">
-                    {t("dashboardSubtitle")}
+                    {t("owner")}
                   </p>
                 </div>
               </div>
@@ -72,18 +82,18 @@ export function OwnerDrawer({ onDownloadSummary }: OwnerDrawerProps) {
           </SheetHeader>
 
           <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-5">
-            <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#24180e]/80 px-3 py-3">
-              <span className="text-[15px] font-medium text-[#e8872a]">
-                {t("todaySummary")}
-              </span>
-              <span className="icon-tile icon-tile-active">
-                <Home className="h-4 w-4" />
-              </span>
-            </div>
+            <DrawerItem
+              label={t("todaySummary")}
+              icon={<Home className="h-4 w-4" />}
+              active
+            />
 
             <div className="space-y-3 rounded-2xl border border-white/10 bg-[#1c1c1e] px-3 py-3">
               <div className="space-y-2">
-                <Label htmlFor="summary-date" className="text-sm text-[#8e8e93]">
+                <Label
+                  htmlFor="summary-date"
+                  className="text-sm text-[#8e8e93]"
+                >
                   {t("summaryDate")}
                 </Label>
                 <Input
@@ -113,8 +123,52 @@ export function OwnerDrawer({ onDownloadSummary }: OwnerDrawerProps) {
               </SheetClose>
             </div>
           </nav>
+
+          <div className="space-y-3 border-t border-white/5 px-4 py-5">
+            <SheetClose asChild>
+              <button
+                type="button"
+                onClick={onSwitchRole}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-white/5"
+              >
+                <span className="text-[15px] font-medium text-[#ff453a]">
+                  {t("switchRole")}
+                </span>
+                <span className="icon-tile text-[#ff453a]">
+                  <LogOut className="h-4 w-4" />
+                </span>
+              </button>
+            </SheetClose>
+          </div>
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function DrawerItem({
+  label,
+  icon,
+  active,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  active?: boolean;
+}) {
+  return (
+    <div
+      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 ${
+        active ? "bg-[#24180e]/80" : ""
+      }`}
+    >
+      <span
+        className={`text-[15px] font-medium ${active ? "text-[#e8872a]" : "text-white"}`}
+      >
+        {label}
+      </span>
+      <span className={active ? "icon-tile icon-tile-active" : "icon-tile"}>
+        {icon}
+      </span>
+    </div>
   );
 }
