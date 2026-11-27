@@ -33,21 +33,25 @@ interface WorkerPanelProps {
     kind: PaymentKind;
     bankName: string;
     note: string;
+    date: string;
   }) => void;
   onAddDailyExpense: (input: {
     amount: number;
     description: string;
     location: string;
+    date: string;
   }) => void;
   onAddMonthlyExpense: (input: {
     amount: number;
     description: string;
     location: string;
+    month: string;
   }) => void;
   onAddAliExpense: (input: {
     amount: number;
     description: string;
     location: string;
+    date: string;
   }) => void;
   onRemove: (
     kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
@@ -137,7 +141,14 @@ export function WorkerPanel({
         <TabsContent value="daily" className="mt-4 space-y-4">
           <ExpenseForm
             submitLabel={t("addDailyExpense")}
-            onSubmit={onAddDailyExpense}
+            onSubmit={(input) =>
+              onAddDailyExpense({
+                amount: input.amount,
+                description: input.description,
+                location: input.location,
+                date: input.date,
+              })
+            }
           />
           <EntryList
             title={t("allDailyExpenses")}
@@ -160,7 +171,15 @@ export function WorkerPanel({
           </p>
           <ExpenseForm
             submitLabel={t("addMonthlyExpense")}
-            onSubmit={onAddMonthlyExpense}
+            mode="month"
+            onSubmit={(input) =>
+              onAddMonthlyExpense({
+                amount: input.amount,
+                description: input.description,
+                location: input.location,
+                month: input.date.slice(0, 7),
+              })
+            }
           />
           <EntryList
             title={t("allMonthlyExpenses")}
@@ -180,7 +199,14 @@ export function WorkerPanel({
           <ExpenseForm
             submitLabel={t("addAliExpense")}
             descriptionPlaceholder={t("aliDescPlaceholder")}
-            onSubmit={onAddAliExpense}
+            onSubmit={(input) =>
+              onAddAliExpense({
+                amount: input.amount,
+                description: input.description,
+                location: input.location,
+                date: input.date,
+              })
+            }
           />
           <EntryList
             title={t("allAliExpenses")}
@@ -208,6 +234,7 @@ function IncomeForm({
     kind: PaymentKind;
     bankName: string;
     note: string;
+    date: string;
   }) => void;
 }) {
   const { t } = useLocale();
@@ -215,12 +242,13 @@ function IncomeForm({
   const [kind, setKind] = useState<PaymentKind>("cash");
   const [bankName, setBankName] = useState("");
   const [note, setNote] = useState("");
+  const [date, setDate] = useState(todayISO());
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
     const trimmedBank = bankName.trim();
-    if (!value || value <= 0) return;
+    if (!value || value <= 0 || !date) return;
     if (kind === "bank" && !trimmedBank) return;
 
     onSubmit({
@@ -228,10 +256,12 @@ function IncomeForm({
       kind,
       bankName: kind === "bank" ? trimmedBank : "",
       note: note.trim(),
+      date,
     });
     setAmount("");
     setNote("");
     setBankName("");
+    setDate(todayISO());
   }
 
   return (
@@ -242,6 +272,16 @@ function IncomeForm({
       <h2 className="font-heading text-lg font-semibold text-white">
         {t("registerIncome")}
       </h2>
+      <div className="space-y-2">
+        <Label htmlFor="income-date">{t("date")}</Label>
+        <Input
+          id="income-date"
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="bg-[#2c2c2e] text-white"
+        />
+      </div>
       <MoneyInput
         id="income-amount"
         label={t("amount")}
@@ -303,33 +343,42 @@ function IncomeForm({
 function ExpenseForm({
   submitLabel,
   descriptionPlaceholder,
+  mode = "date",
   onSubmit,
 }: {
   submitLabel: string;
   descriptionPlaceholder?: string;
+  mode?: "date" | "month";
   onSubmit: (input: {
     amount: number;
     description: string;
     location: string;
+    date: string;
   }) => void;
 }) {
   const { t } = useLocale();
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [date, setDate] = useState(
+    mode === "month" ? todayISO().slice(0, 7) : todayISO(),
+  );
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
-    if (!value || value <= 0 || !description.trim() || !location.trim()) return;
+    if (!value || value <= 0 || !description.trim() || !location.trim() || !date)
+      return;
     onSubmit({
       amount: value,
       description: description.trim(),
       location: location.trim(),
+      date: mode === "month" ? `${date}-01` : date,
     });
     setAmount("");
     setDescription("");
     setLocation("");
+    setDate(mode === "month" ? todayISO().slice(0, 7) : todayISO());
   }
 
   return (
@@ -337,6 +386,18 @@ function ExpenseForm({
       onSubmit={handleSubmit}
       className="space-y-4 glass-card rounded-[1.35rem] p-4"
     >
+      <div className="space-y-2">
+        <Label htmlFor="expense-date">
+          {mode === "month" ? t("monthLabel") : t("date")}
+        </Label>
+        <Input
+          id="expense-date"
+          type={mode === "month" ? "month" : "date"}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="bg-[#2c2c2e] text-white"
+        />
+      </div>
       <MoneyInput
         id="expense-amount"
         label={t("expenseAmount")}
