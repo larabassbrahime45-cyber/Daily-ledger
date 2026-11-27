@@ -235,7 +235,7 @@ function IncomeForm({
     bankName: string;
     note: string;
     date: string;
-  }) => void;
+  }) => void | Promise<void>;
 }) {
   const { t } = useLocale();
   const [amount, setAmount] = useState("");
@@ -243,6 +243,8 @@ function IncomeForm({
   const [bankName, setBankName] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(todayISO());
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -251,17 +253,25 @@ function IncomeForm({
     if (!value || value <= 0 || !date) return;
     if (kind === "bank" && !trimmedBank) return;
 
-    await onSubmit({
-      amount: value,
-      kind,
-      bankName: kind === "bank" ? trimmedBank : "",
-      note: note.trim(),
-      date,
-    });
-    setAmount("");
-    setNote("");
-    setBankName("");
-    setDate(todayISO());
+    setSaving(true);
+    setError(null);
+    try {
+      await onSubmit({
+        amount: value,
+        kind,
+        bankName: kind === "bank" ? trimmedBank : "",
+        note: note.trim(),
+        date,
+      });
+      setAmount("");
+      setNote("");
+      setBankName("");
+      setDate(todayISO());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -272,6 +282,11 @@ function IncomeForm({
       <h2 className="font-heading text-lg font-semibold text-white">
         {t("registerIncome")}
       </h2>
+      {error ? (
+        <p className="rounded-xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+          {error}
+        </p>
+      ) : null}
       <div className="space-y-2">
         <Label htmlFor="income-date">{t("date")}</Label>
         <Input
@@ -331,10 +346,11 @@ function IncomeForm({
       </div>
       <Button
         type="submit"
+        disabled={saving}
         className="w-full rounded-2xl bg-[#e8872a] text-[#1a0f05] hover:bg-[#f09a3d]"
       >
         <Plus className="ms-1 h-4 w-4" />
-        {t("addTransaction")}
+        {saving ? t("loading") : t("addTransaction")}
       </Button>
     </form>
   );
@@ -354,7 +370,7 @@ function ExpenseForm({
     description: string;
     location: string;
     date: string;
-  }) => void;
+  }) => void | Promise<void>;
 }) {
   const { t } = useLocale();
   const [amount, setAmount] = useState("");
@@ -363,22 +379,32 @@ function ExpenseForm({
   const [date, setDate] = useState(
     mode === "month" ? todayISO().slice(0, 7) : todayISO(),
   );
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = Number(amount);
     if (!value || value <= 0 || !description.trim() || !location.trim() || !date)
       return;
-    await onSubmit({
-      amount: value,
-      description: description.trim(),
-      location: location.trim(),
-      date: mode === "month" ? `${date}-01` : date,
-    });
-    setAmount("");
-    setDescription("");
-    setLocation("");
-    setDate(mode === "month" ? todayISO().slice(0, 7) : todayISO());
+    setSaving(true);
+    setError(null);
+    try {
+      await onSubmit({
+        amount: value,
+        description: description.trim(),
+        location: location.trim(),
+        date: mode === "month" ? `${date}-01` : date,
+      });
+      setAmount("");
+      setDescription("");
+      setLocation("");
+      setDate(mode === "month" ? todayISO().slice(0, 7) : todayISO());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -386,6 +412,11 @@ function ExpenseForm({
       onSubmit={handleSubmit}
       className="space-y-4 glass-card rounded-[1.35rem] p-4"
     >
+      {error ? (
+        <p className="rounded-xl border border-[#ff453a]/40 bg-[#2a1515] px-3 py-2 text-sm text-[#ff8a80]">
+          {error}
+        </p>
+      ) : null}
       <div className="space-y-2">
         <Label htmlFor="expense-date">
           {mode === "month" ? t("monthLabel") : t("date")}
@@ -424,10 +455,11 @@ function ExpenseForm({
       </div>
       <Button
         type="submit"
+        disabled={saving}
         className="w-full rounded-2xl bg-[#e8872a] text-[#1a0f05] hover:bg-[#f09a3d]"
       >
         <Plus className="ms-1 h-4 w-4" />
-        {submitLabel}
+        {saving ? t("loading") : submitLabel}
       </Button>
     </form>
   );

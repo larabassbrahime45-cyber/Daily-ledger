@@ -1,14 +1,60 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import pg from "pg";
+import { errorMessage } from "@/lib/errors";
+import { LEDGER_SCHEMA_SQL } from "@/lib/ledger-sql";
 
 let ensured = false;
+let lastFailure: string | null = null;
+let workingConnectionString: string | null = null;
 
 function projectRefFromUrl(url: string) {
   try {
     return new URL(url).hostname.split(".")[0] ?? "";
   } catch {
     return "";
+  }
+}
+
+const POOLER_REGIONS = [
+  "eu-central-1",
+  "eu-west-1",
+  "eu-west-2",
+  "us-east-1",
+  "us-west-1",
+  "ap-southeast-1",
+  "ap-northeast-1",
+];
+
+function connectionAttempts(ref: string, password: string) {
+  const encoded = encodeURIComponent(password);
+  const urls: string[] = [
+    `postgresql://postgres:${encoded}@db.${ref}.supabase.co:5432/postgres`,
+  ];
+  for (const region of POOLER_REGIONS) {
+    urls.push(
+      `postgresql://postgres.${ref}:${encoded}@aws-0-${region}.pooler.supabase.com:6543/postgres`,
+    );
+  }
+  return urls;
+}
+
+async function applyWith(connectionString: string) {
+  const client = new pg.Client({
+    connectionString,
+    ssl: { rejectUnauthorized: true },
+    connectionTimeoutMillis: 5_000,
+  });
+  try {
+    await client.connect();
+    await client.query(LEDGER_SCHEMA_SQL);
+    return { ok: true as const };
+  } catch (error) {
+    return { ok: false as const, error: errorMessage(error, "Schema setup failed") };
+  } finally {
+    try {
+      await client.end();
+    } catch {
+      /* ignore */
+    }
   }
 }
 
@@ -21,40 +67,48 @@ export async function ensureSchema(): Promise<{ ok: boolean; error?: string }> {
   const ref = projectRefFromUrl(url);
 
   if (!password || !ref) {
-    return { ok: false, error: "Database password or URL is not configured" };
+    lastFailure = "Database password or URL is not configured";
+    return { ok: false, error: lastFailure };
   }
 
-  const sql = await readFile(
-    path.join(process.cwd(), "supabase/migrations/001_ledger.sql"),
-    "utf8",
-  );
-
-  const attempts = [
-    `postgresql://postgres.${ref}:${encodeURIComponent(password)}@aws-0-eu-central-1.pooler.supabase.com:6543/postgres`,
-    `postgresql://postgres:${encodeURIComponent(password)}@db.${ref}.supabase.co:5432/postgres`,
-  ];
-
-  let lastError = "Schema setup failed";
-  for (const connectionString of attempts) {
-    const client = new pg.Client({
-      connectionString,
-      ssl: { rejectUnauthorized: true },
-    });
-    try {
-      await client.connect();
-      await client.query(sql);
+  if (workingConnectionString) {
+    const reused = await applyWith(workingConnectionString);
+    if (reused.ok) {
       ensured = true;
+      lastFailure = null;
       return { ok: true };
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : lastError;
-    } finally {
-      try {
-        await client.end();
-      } catch {
-        /* ignore */
-      }
+    }
+    workingConnectionString = null;
+  }
+
+  const attempts = connectionAttempts(ref, password);
+  let lastError = "Schema setup failed";
+
+  // Race small batches so the first load does not wait on every region serially.
+  for (let i = 0; i < attempts.length; i += 3) {
+    const batch = attempts.slice(i, i + 3);
+    const results = await Promise.all(
+      batch.map(async (connectionString) => {
+        const result = await applyWith(connectionString);
+        return { connectionString, ...result };
+      }),
+    );
+    const winner = results.find((result) => result.ok);
+    if (winner) {
+      workingConnectionString = winner.connectionString;
+      ensured = true;
+      lastFailure = null;
+      return { ok: true };
+    }
+    for (const result of results) {
+      if (!result.ok && result.error) lastError = result.error;
     }
   }
 
+  lastFailure = lastError;
   return { ok: false, error: lastError };
+}
+
+export function schemaFailureMessage() {
+  return lastFailure;
 }

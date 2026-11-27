@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/errors";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import type {
   AliExpense,
@@ -7,6 +8,10 @@ import type {
   MonthlyExpense,
   PaymentKind,
 } from "@/lib/types";
+
+function throwQueryError(error: unknown): never {
+  throw new Error(errorMessage(error, "Database request failed"));
+}
 
 type IncomeRow = {
   id: string;
@@ -59,7 +64,7 @@ export async function fetchLedgerServer(): Promise<LedgerData> {
   ]);
 
   const err = incomes.error || daily.error || monthly.error || ali.error;
-  if (err) throw err;
+  if (err) throwQueryError(err);
 
   return {
     incomes:
@@ -119,7 +124,7 @@ export async function insertIncomeServer(
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   const row = data as IncomeRow;
   return {
     id: row.id,
@@ -148,7 +153,7 @@ export async function insertDailyServer(
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   const row = data as ExpenseRow;
   return {
     id: row.id,
@@ -179,7 +184,7 @@ export async function insertMonthlyServer(
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   const row = data as MonthlyRow;
   return {
     id: row.id,
@@ -207,7 +212,7 @@ export async function insertAliServer(
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   const row = data as ExpenseRow;
   return {
     id: row.id,
@@ -233,5 +238,5 @@ export async function deleteLedgerServer(
           : "ali_expenses";
   const supabase = getSupabaseAdmin();
   const { error } = await supabase.from(table).delete().eq("id", id);
-  if (error) throw error;
+  if (error) throwQueryError(error);
 }

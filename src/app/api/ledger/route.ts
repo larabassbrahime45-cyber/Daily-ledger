@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { ensureSchema } from "@/lib/ensure-schema";
+import { ensureSchema, schemaFailureMessage } from "@/lib/ensure-schema";
+import { errorMessage } from "@/lib/errors";
 import {
   deleteLedgerServer,
   fetchLedgerServer,
 } from "@/lib/ledger-server";
+import { requireWorkerRole } from "@/lib/role-session";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-admin";
 import type { LedgerData } from "@/lib/types";
 
@@ -15,27 +17,43 @@ const EMPTY: LedgerData = {
   aliExpenses: [],
 };
 
+function json(data: unknown, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+
 export async function GET(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
 
   if (!hasSupabaseAdminConfig()) {
-    return NextResponse.json({
+    return json({
       ...EMPTY,
       configured: false,
       message: "Supabase is not configured on the server yet.",
     });
   }
 
-  await ensureSchema();
+  const schema = await ensureSchema();
 
   try {
     const data = await fetchLedgerServer();
-    return NextResponse.json({ ...data, configured: true });
+    return json({ ...data, configured: true });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to load ledger";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const message = errorMessage(error, "Failed to load ledger");
+    const schemaHint = schema.ok
+      ? undefined
+      : schema.error ?? schemaFailureMessage() ?? undefined;
+    return json(
+      {
+        error: schemaHint
+          ? `${message} (schema setup: ${schemaHint})`
+          : message,
+      },
+      500,
+    );
   }
 }
 
@@ -54,11 +72,11 @@ export async function DELETE(request: Request) {
   const identity = await requireAuth(request);
   if (identity instanceof Response) return identity;
 
+  const denied = requireWorkerRole(request);
+  if (denied) return denied;
+
   if (!hasSupabaseAdminConfig()) {
-    return NextResponse.json(
-      { error: "Supabase is not configured" },
-      { status: 503 },
-    );
+    return json({ error: "Supabase is not configured" }, 503);
   }
 
   const { searchParams } = new URL(request.url);
@@ -66,19 +84,15 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
 
   if (!kindRaw || !isDeleteKind(kindRaw) || !id) {
-    return NextResponse.json(
-      { error: "kind and id are required" },
-      { status: 400 },
-    );
+    return json({ error: "kind and id are required" }, 400);
   }
-  const kind = kindRaw;
+
+  await ensureSchema();
 
   try {
-    await deleteLedgerServer(kind, id);
-    return NextResponse.json({ ok: true });
+    await deleteLedgerServer(kindRaw, id);
+    return json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to delete";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return json({ error: errorMessage(error, "Failed to delete") }, 500);
   }
 }
