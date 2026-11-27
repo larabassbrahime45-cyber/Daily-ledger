@@ -174,9 +174,6 @@ export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
             value={String(dayEntryCount)}
           />
         </div>
-        <p className="mt-3 text-xs text-[#8e8e93]">
-          {t("dailyNetProfit")} = {t("dailyIncome")} − {t("dailyExpenses")}
-        </p>
       </section>
 
       <section className="animate-fade-up-delay space-y-4 glass-card rounded-[1.5rem] p-4">
@@ -230,9 +227,6 @@ export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
           <p className="mt-1 font-heading text-2xl font-bold text-[#34c759]">
             {formatIQD(monthTotals.finalNetProfit, locale)}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#8e8e93]">
-            {t("finalNetProfitHint")}
-          </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <MiniStat
@@ -257,7 +251,6 @@ export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
             className="col-span-2"
           />
         </div>
-        <p className="text-xs leading-relaxed text-[#8e8e93]">{t("profitRule")}</p>
       </section>
 
       <section className="animate-fade-up-delay2 space-y-3 glass-card rounded-[1.5rem] p-4">

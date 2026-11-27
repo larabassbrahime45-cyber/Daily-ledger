@@ -104,9 +104,6 @@ export function WorkerPanel({
             </p>
           </div>
         </div>
-        <p className="mt-2 text-xs text-[#8e8e93]">
-          {t("todayNetShort")} = {t("income")} − {t("dailyExpenses")}
-        </p>
       </section>
 
       <Tabs defaultValue="income" className="animate-fade-up-delay w-full">
