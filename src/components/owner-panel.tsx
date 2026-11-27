@@ -16,7 +16,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { EntryList } from "@/components/entry-list";
 import { OwnerDrawer } from "@/components/owner-drawer";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { Input } from "@/components/ui/input";
@@ -57,13 +56,9 @@ const CHART_COLORS = [
 interface OwnerPanelProps {
   data: LedgerData;
   onSwitchRole: () => void;
-  onRemove: (
-    kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
-    id: string,
-  ) => void | Promise<void>;
 }
 
-export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
+export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const { t, locale, dir } = useLocale();
   const today = todayISO();
   const month = currentMonthISO();
@@ -175,48 +170,6 @@ export function OwnerPanel({ data, onSwitchRole, onRemove }: OwnerPanelProps) {
             value={String(dayEntryCount)}
           />
         </div>
-      </section>
-
-      <section className="animate-fade-up-delay space-y-4 glass-card rounded-[1.5rem] p-4">
-        <EntryList
-          title={t("dayIncomeList")}
-          empty={t("noDayEntries")}
-          items={filterByDate(data.incomes, selectedDay)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary:
-                item.kind === "cash"
-                  ? t("cash")
-                  : `${t("bankPrefix")}: ${item.bankName}${item.note ? ` — ${item.note}` : ""}`,
-            }))}
-          onRemove={(id) => onRemove("incomes", id)}
-        />
-        <EntryList
-          title={t("dayExpenseList")}
-          empty={t("noDayEntries")}
-          items={filterByDate(data.dailyExpenses, selectedDay)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary: `${item.description} — ${item.location}`,
-            }))}
-          onRemove={(id) => onRemove("dailyExpenses", id)}
-        />
-        <EntryList
-          title={t("dayAliList")}
-          empty={t("noDayEntries")}
-          items={filterByDate(data.aliExpenses, selectedDay)
-            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-            .map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary: `${item.description} — ${item.location}`,
-            }))}
-          onRemove={(id) => onRemove("aliExpenses", id)}
-        />
       </section>
 
       <section className="animate-fade-up-delay space-y-3 glass-card rounded-[1.5rem] p-4">

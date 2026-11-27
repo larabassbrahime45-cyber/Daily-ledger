@@ -61,11 +61,7 @@ function AppContent() {
   return (
     <>
       {banner}
-      <OwnerPanel
-        data={data}
-        onSwitchRole={() => setRole(null)}
-        onRemove={removeItem}
-      />
+      <OwnerPanel data={data} onSwitchRole={() => setRole(null)} />
     </>
   );
 }
