@@ -1,6 +1,6 @@
 # Daily Ledger
 
-Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard — no role gate and no Cursor sign-in when you share the public unlock link.
+Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard — no login screen and no role gate.
 
 ## What it does
 
@@ -15,21 +15,17 @@ Mobile-friendly web app to track business income and expenses. Opens straight in
 
 The interface supports Arabic and English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily, Masrifi, BCI, Click, Sedad, Bim.
 
-## Sharing (Public)
+## Sharing
 
-1. Publish the app as **Public**.
-2. Set secret `LEDGER_ACCESS_CODE` to any shared value you choose.
-3. Send people this link (replace with your code):
-
-`https://daily-ledger.apps.grok.bot/?code=YOUR_CODE`
-
-Anyone with that link opens the dashboard directly. No Cursor account, no login screen, no role picker.
+1. Set the published app to **Public** in Publish Settings (required so other phones skip Cursor sign-in).
+2. Send the normal link: `https://daily-ledger.apps.grok.bot`
+3. Keep secret `LEDGER_ACCESS_CODE` set — the app uses it server-side to unlock API access for visitors (no code to type).
 
 ## Data & security
 
 Ledger records live in **Supabase Postgres**. The browser never talks to Supabase directly and never receives project URL or keys.
 
-- API routes accept a verified Cursor identity **or** a valid shared-access cookie from `LEDGER_ACCESS_CODE`
+- API routes accept a verified Cursor identity **or** the shared-access cookie minted by `/api/access`
 - Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
 - Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
 
