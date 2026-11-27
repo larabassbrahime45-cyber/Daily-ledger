@@ -149,6 +149,15 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         <h2 className="font-heading text-lg font-semibold text-white">
           {t("monthSummary")} {formatMonthLabel(month, locale)}
         </h2>
+        <div className="rounded-2xl border border-[#34c759]/35 bg-[#14301c] px-4 py-4">
+          <p className="text-sm text-[#8e8e93]">{t("finalNetProfit")}</p>
+          <p className="mt-1 font-heading text-2xl font-bold text-[#34c759]">
+            {formatIQD(monthTotals.finalNetProfit, locale)}
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-[#8e8e93]">
+            {t("finalNetProfitHint")}
+          </p>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <MiniStat
             label={t("income")}
@@ -156,7 +165,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           />
           <MiniStat
             label={t("netProfit")}
-            value={formatIQD(monthTotals.netProfit, locale)}
+            value={formatIQD(monthTotals.dailyNetProfit, locale)}
           />
           <MiniStat
             label={t("dailyExpensesShort")}
@@ -165,17 +174,14 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           <MiniStat
             label={t("monthlyExpensesShort")}
             value={formatIQD(monthTotals.monthlyExpenses, locale)}
-            muted
-            mutedHint={t("notInCalc")}
           />
           <MiniStat
             label={t("aliExpenses")}
             value={formatIQD(monthTotals.aliExpenses, locale)}
-            muted
-            mutedHint={t("notInCalc")}
             className="col-span-2"
           />
         </div>
+        <p className="text-xs leading-relaxed text-[#8e8e93]">{t("profitRule")}</p>
       </section>
 
       <section className="animate-fade-up-delay2 space-y-3 glass-card rounded-[1.5rem] p-4">

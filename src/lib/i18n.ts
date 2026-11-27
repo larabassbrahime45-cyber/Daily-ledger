@@ -69,9 +69,12 @@ const ar = {
   dailyNetProfit: "الربح الصافي اليومي",
   aliExpenses: "مصاريف أستاذ عالي",
   profitRule:
-    "الربح الصافي = المدخول − المصاريف اليومية فقط. المصاريف الشهرية لا تدخل في الحساب.",
+    "الربح الصافي اليومي = المدخول − المصاريف اليومية. الربح النهائي = مجموع الربح اليومي − المصاريف الشهرية − مصاريف أستاذ عالي.",
   monthSummary: "ملخص",
-  netProfit: "الربح الصافي",
+  netProfit: "مجموع الربح اليومي",
+  finalNetProfit: "الربح الصافي النهائي",
+  finalNetProfitHint:
+    "بعد خصم المصروف الشهري ومصاريف أستاذ عالي من مجموع الربح الصافي اليومي",
   dailyExpensesShort: "مصاريف يومية",
   monthlyExpensesShort: "مصاريف شهرية",
   notInCalc: "(لا تدخل بالحساب)",
@@ -161,9 +164,12 @@ const en: { [K in keyof typeof ar]: string } = {
   dailyNetProfit: "Daily net profit",
   aliExpenses: "Professor Ali expenses",
   profitRule:
-    "Net profit = income − daily expenses only. Monthly expenses are not included in the calculation.",
+    "Daily net profit = income − daily expenses. Final net = sum of daily net − monthly expenses − Professor Ali expenses.",
   monthSummary: "Summary",
-  netProfit: "Net profit",
+  netProfit: "Sum of daily net",
+  finalNetProfit: "Final net profit",
+  finalNetProfitHint:
+    "After deducting monthly expenses and Professor Ali from the sum of daily net profits",
   dailyExpensesShort: "Daily expenses",
   monthlyExpensesShort: "Monthly expenses",
   notInCalc: "(not in calculation)",

@@ -101,11 +101,19 @@ export function getMonthTotals(data: LedgerData, month: string) {
   const monthly = sum(monthlyExpenses.map((e) => e.amount));
   const ali = sum(aliExpenses.map((e) => e.amount));
 
+  // Daily net = income − daily expenses (summed across the month).
+  const dailyNetProfit = income - daily;
+  // Final net = daily net − monthly expenses − Professor Ali expenses.
+  const finalNetProfit = dailyNetProfit - monthly - ali;
+
   return {
     income,
     dailyExpenses: daily,
     monthlyExpenses: monthly,
     aliExpenses: ali,
-    netProfit: income - daily,
+    dailyNetProfit,
+    /** @deprecated use dailyNetProfit — kept for older call sites */
+    netProfit: dailyNetProfit,
+    finalNetProfit,
   };
 }
