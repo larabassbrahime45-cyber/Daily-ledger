@@ -14,12 +14,11 @@ On open, choose your role:
 
 ### Owner
 - Daily income and daily net profit
-- Daily expenses and Professor Ali expenses
-- Monthly expenses (display only — **not included in profit**)
+- Month summary with final net profit after all deductions
 - Chart of income and profit across days
 - Chart of income by banks vs cash
 
-> **Rule:** Net profit = income − daily expenses only.
+> **Rule:** Daily net = income − daily expenses. Final net = sum of daily net − monthly − Professor Ali.
 
 The interface is English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily, Masrifi, BCI, Click, Sedad, Bim.
 
