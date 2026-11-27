@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -18,8 +18,12 @@ import {
 } from "recharts";
 import { OwnerDrawer } from "@/components/owner-drawer";
 import { RoleSwitchBar } from "@/components/role-gate";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useLocale } from "@/hooks/use-locale";
 import {
+  filterByDate,
+  getDaySummary,
   getIncomeBySource,
   getMonthTotals,
   getRecentDaySummaries,
@@ -33,6 +37,7 @@ import {
   formatDayLabel,
   formatIQD,
   formatMonthLabel,
+  normalizeDateInput,
   todayISO,
 } from "@/lib/format";
 import type { LedgerData } from "@/lib/types";
@@ -57,21 +62,22 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const { t, locale, dir } = useLocale();
   const today = todayISO();
   const month = currentMonthISO();
+  const [selectedDay, setSelectedDay] = useState(today);
   const incomeKey = t("chartIncome");
   const profitKey = t("chartProfit");
 
   const daySummaries = useMemo(() => getRecentDaySummaries(data, 14), [data]);
-  const todaySummary = useMemo(
-    () =>
-      daySummaries.find((d) => d.date === today) ?? {
-        date: today,
-        income: 0,
-        dailyExpenses: 0,
-        aliExpenses: 0,
-        netProfit: 0,
-      },
-    [daySummaries, today],
+  const daySummary = useMemo(
+    () => getDaySummary(data, selectedDay),
+    [data, selectedDay],
   );
+  const dayEntryCount = useMemo(() => {
+    return (
+      filterByDate(data.incomes, selectedDay).length +
+      filterByDate(data.dailyExpenses, selectedDay).length +
+      filterByDate(data.aliExpenses, selectedDay).length
+    );
+  }, [data, selectedDay]);
   const monthTotals = useMemo(() => getMonthTotals(data, month), [data, month]);
   const bySource = useMemo(
     () =>
@@ -125,24 +131,47 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
       />
 
       <section className="animate-fade-up glass-card rounded-[1.5rem] p-5">
-        <p className="text-sm text-[#8e8e93]">
-          {t("today")} — {formatDayLabel(today, locale)}
-        </p>
+        <div className="space-y-2">
+          <Label htmlFor="owner-day" className="text-sm text-[#8e8e93]">
+            {t("dayPicker")}
+          </Label>
+          <Input
+            id="owner-day"
+            type="date"
+            value={selectedDay}
+            onChange={(e) => {
+              const next = normalizeDateInput(e.target.value);
+              if (next) setSelectedDay(next);
+            }}
+            className="bg-[#2c2c2e] text-white"
+          />
+          <p className="text-sm text-[#8e8e93]">
+            {formatDayLabel(selectedDay, locale)}
+            {selectedDay === today ? ` · ${t("today")}` : ""}
+          </p>
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-4">
           <Stat
             label={t("dailyIncome")}
-            value={formatIQD(todaySummary.income, locale)}
+            value={formatIQD(daySummary.income, locale)}
           />
           <Stat
             label={t("dailyNetProfit")}
-            value={formatIQD(todaySummary.netProfit, locale)}
+            value={formatIQD(daySummary.netProfit, locale)}
             emphasize
           />
           <Stat
             label={t("dailyExpenses")}
-            value={formatIQD(todaySummary.dailyExpenses, locale)}
+            value={formatIQD(daySummary.dailyExpenses, locale)}
+          />
+          <Stat
+            label={t("entriesThisDay")}
+            value={String(dayEntryCount)}
           />
         </div>
+        <p className="mt-3 text-xs text-[#8e8e93]">
+          {t("dailyNetProfit")} = {t("dailyIncome")} − {t("dailyExpenses")}
+        </p>
       </section>
 
       <section className="animate-fade-up-delay space-y-3 glass-card rounded-[1.5rem] p-4">

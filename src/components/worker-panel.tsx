@@ -20,9 +20,10 @@ import {
   formatDayLabel,
   formatIQD,
   formatMonthLabel,
+  normalizeDateInput,
   todayISO,
 } from "@/lib/format";
-import { filterByDate, sum } from "@/lib/calculations";
+import { getDaySummary } from "@/lib/calculations";
 import { COMMON_BANKS, type LedgerData, type PaymentKind } from "@/lib/types";
 
 interface WorkerPanelProps {
@@ -72,35 +73,39 @@ export function WorkerPanel({
   const today = todayISO();
   const month = today.slice(0, 7);
 
-  const todayIncome = useMemo(
-    () => sum(filterByDate(data.incomes, today).map((i) => i.amount)),
-    [data.incomes, today],
-  );
-  const todayDaily = useMemo(
-    () => sum(filterByDate(data.dailyExpenses, today).map((e) => e.amount)),
-    [data.dailyExpenses, today],
-  );
+  const todaySummary = useMemo(() => getDaySummary(data, today), [data, today]);
 
   return (
     <div className="app-bg mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
       <RoleSwitchBar role="worker" onSwitch={onSwitchRole} />
 
       <section className="animate-fade-up glass-card rounded-[1.5rem] p-5 text-white">
-        <p className="text-sm text-[#8e8e93]">{t("todaySummary")}</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <p className="text-sm text-[#8e8e93]">
+          {t("todaySummary")} — {formatDayLabel(today, locale)}
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-3">
           <div>
             <p className="text-xs text-[#8e8e93]">{t("income")}</p>
-            <p className="font-heading text-xl font-semibold">
-              {formatIQD(todayIncome, locale)}
+            <p className="font-heading text-lg font-semibold sm:text-xl">
+              {formatIQD(todaySummary.income, locale)}
             </p>
           </div>
           <div>
             <p className="text-xs text-[#8e8e93]">{t("dailyExpenses")}</p>
-            <p className="font-heading text-xl font-semibold">
-              {formatIQD(todayDaily, locale)}
+            <p className="font-heading text-lg font-semibold sm:text-xl">
+              {formatIQD(todaySummary.dailyExpenses, locale)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-[#8e8e93]">{t("todayNetShort")}</p>
+            <p className="font-heading text-lg font-semibold text-[#34c759] sm:text-xl">
+              {formatIQD(todaySummary.netProfit, locale)}
             </p>
           </div>
         </div>
+        <p className="mt-2 text-xs text-[#8e8e93]">
+          {t("todayNetShort")} = {t("income")} − {t("dailyExpenses")}
+        </p>
       </section>
 
       <Tabs defaultValue="income" className="animate-fade-up-delay w-full">
@@ -253,6 +258,12 @@ function IncomeForm({
     if (!value || value <= 0 || !date) return;
     if (kind === "bank" && !trimmedBank) return;
 
+    const safeDate = normalizeDateInput(date);
+    if (!safeDate) {
+      setError("Invalid date");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -261,7 +272,7 @@ function IncomeForm({
         kind,
         bankName: kind === "bank" ? trimmedBank : "",
         note: note.trim(),
-        date,
+        date: safeDate,
       });
       setAmount("");
       setNote("");
@@ -387,6 +398,17 @@ function ExpenseForm({
     const value = Number(amount);
     if (!value || value <= 0 || !description.trim() || !location.trim() || !date)
       return;
+    const payloadDate =
+      mode === "month"
+        ? /^\d{4}-\d{2}$/.test(date)
+          ? `${date}-01`
+          : null
+        : normalizeDateInput(date);
+    if (!payloadDate) {
+      setError("Invalid date");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -394,7 +416,7 @@ function ExpenseForm({
         amount: value,
         description: description.trim(),
         location: location.trim(),
-        date: mode === "month" ? `${date}-01` : date,
+        date: payloadDate,
       });
       setAmount("");
       setDescription("");

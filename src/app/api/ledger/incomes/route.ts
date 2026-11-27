@@ -43,9 +43,10 @@ export async function POST(request: Request) {
 
   if (
     !body.date ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(body.date) ||
     typeof body.amount !== "number" ||
     !Number.isFinite(body.amount) ||
-    body.amount < 0 ||
+    body.amount <= 0 ||
     !body.kind ||
     (body.kind !== "cash" && body.kind !== "bank")
   ) {

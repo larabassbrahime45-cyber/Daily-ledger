@@ -1,5 +1,8 @@
 import type { Locale } from "./i18n";
 
+/** Business calendar timezone for Mauritania — all devices share the same "today". */
+export const BUSINESS_TIMEZONE = "Africa/Nouakchott";
+
 function intlLocale(locale: Locale) {
   return locale === "ar" ? "ar-MR" : "en-MR";
 }
@@ -13,15 +16,34 @@ export function formatIQD(amount: number, locale: Locale = "en") {
   return locale === "ar" ? `${formatted} أوقية` : `${formatted} MRU`;
 }
 
+/** Calendar date YYYY-MM-DD in Africa/Nouakchott (not the device's local zone). */
 export function todayISO() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset();
-  const local = new Date(now.getTime() - offset * 60_000);
-  return local.toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 export function currentMonthISO() {
   return todayISO().slice(0, 7);
+}
+
+/** Normalize a date-input value to YYYY-MM-DD (reject empty/invalid). */
+export function normalizeDateInput(value: string): string | null {
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
+  const [y, m, d] = trimmed.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== m - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return trimmed;
 }
 
 export function formatDayLabel(date: string, locale: Locale = "en") {

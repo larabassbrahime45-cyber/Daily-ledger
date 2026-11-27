@@ -1,3 +1,4 @@
+import { BUSINESS_TIMEZONE, todayISO } from "./format";
 import type { LedgerData } from "./types";
 
 export interface DaySummary {
@@ -55,13 +56,18 @@ export function getRecentDaySummaries(data: LedgerData, days = 14): DaySummary[]
     dates.add(item.date);
   }
 
-  const today = new Date();
+  // Walk back from Mauritania "today" so the chart axis matches the business calendar.
+  const today = todayISO();
+  const [y, m, d] = today.split("-").map(Number);
   for (let i = 0; i < days; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    const offset = d.getTimezoneOffset();
-    const local = new Date(d.getTime() - offset * 60_000);
-    dates.add(local.toISOString().slice(0, 10));
+    const dt = new Date(Date.UTC(y, m - 1, d - i));
+    const label = new Intl.DateTimeFormat("en-CA", {
+      timeZone: BUSINESS_TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(dt);
+    dates.add(label);
   }
 
   return [...dates]
