@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { BriefcaseBusiness, UserRoundCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/hooks/use-locale";
@@ -67,9 +68,11 @@ export function RoleGate({ onSelect }: RoleGateProps) {
 export function RoleSwitchBar({
   role,
   onSwitch,
+  trailing,
 }: {
   role: Role;
   onSwitch: () => void;
+  trailing?: ReactNode;
 }) {
   const { t } = useLocale();
 
@@ -81,14 +84,17 @@ export function RoleSwitchBar({
           {role === "owner" ? t("owner") : t("worker")}
         </p>
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onSwitch}
-        className="border-[#1f6b57]/25 bg-white/70 text-[#1f6b57]"
-      >
-        {t("switchRole")}
-      </Button>
+      <div className="flex items-center gap-1.5">
+        {trailing}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onSwitch}
+          className="border-[#1f6b57]/25 bg-white/70 text-[#1f6b57]"
+        >
+          {t("switchRole")}
+        </Button>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Download } from "lucide-react";
+import { Download, MoreVertical } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -18,6 +18,12 @@ import {
   YAxis,
 } from "recharts";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
 import {
@@ -105,9 +111,48 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         : String(v);
   };
 
+  function downloadTodaySummary() {
+    const content = buildTodaySummaryText(data, today, locale, {
+      title: t("downloadTodayTitle"),
+      income: t("dailyIncome"),
+      dailyExpenses: t("dailyExpenses"),
+      netProfit: t("dailyNetProfit"),
+      incomeLines: t("summaryIncomeLines"),
+      dailyLines: t("summaryDailyLines"),
+      aliLines: t("summaryAliLines"),
+      cash: t("cash"),
+      bank: t("bankPrefix"),
+    });
+    downloadTextFile(`${t("summaryFileName")}-${today}.txt`, content);
+  }
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
-      <RoleSwitchBar role="owner" onSwitch={onSwitchRole} />
+      <RoleSwitchBar
+        role="owner"
+        onSwitch={onSwitchRole}
+        trailing={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                className="border-[#1f6b57]/25 bg-white/70 text-[#1f6b57]"
+                aria-label="Menu"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-56">
+              <DropdownMenuItem onClick={downloadTodaySummary}>
+                <Download className="h-4 w-4" />
+                {t("downloadTodaySummary")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
 
       <section className="animate-fade-up rounded-2xl bg-[#12352c] p-5 text-white shadow-[0_20px_50px_-28px_rgba(18,53,44,0.8)]">
         <p className="text-sm text-white/70">
@@ -128,34 +173,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             value={formatIQD(todaySummary.dailyExpenses, locale)}
           />
         </div>
-      </section>
-
-      <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
-        <h2 className="font-heading text-lg font-semibold text-[#12352c]">
-          {t("downloadTodayTitle")}
-        </h2>
-        <p className="text-sm text-[#5f7a70]">{t("downloadTodayHint")}</p>
-        <Button
-          type="button"
-          className="w-full bg-[#1f6b57] text-white hover:bg-[#185445]"
-          onClick={() => {
-            const content = buildTodaySummaryText(data, today, locale, {
-              title: t("downloadTodayTitle"),
-              income: t("dailyIncome"),
-              dailyExpenses: t("dailyExpenses"),
-              netProfit: t("dailyNetProfit"),
-              incomeLines: t("summaryIncomeLines"),
-              dailyLines: t("summaryDailyLines"),
-              aliLines: t("summaryAliLines"),
-              cash: t("cash"),
-              bank: t("bankPrefix"),
-            });
-            downloadTextFile(`${t("summaryFileName")}-${today}.txt`, content);
-          }}
-        >
-          <Download className="ms-1 h-4 w-4" />
-          {t("downloadTodaySummary")}
-        </Button>
       </section>
 
       <section className="animate-fade-up-delay space-y-3 rounded-2xl border border-[#1f6b57]/15 bg-white/80 p-4 shadow-sm">
