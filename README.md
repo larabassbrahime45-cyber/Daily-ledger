@@ -1,6 +1,6 @@
 # Daily Ledger
 
-Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard with full entry and reports access — no login, access code, or role gate.
+Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard with full entry and reports access — no in-app access code or role gate. Published as a private Cursor app so only signed-in viewers you allow can use it.
 
 ## What it does
 
@@ -19,7 +19,7 @@ The interface supports Arabic and English. Currency is Mauritanian ouguiya (MRU)
 
 Ledger records live in **Supabase Postgres**. The browser never talks to Supabase directly and never receives project URL or keys.
 
-- API routes are open (no login or shared code)
+- API routes require a verified Cursor identity (private/team app sign-in)
 - Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
 - Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
 

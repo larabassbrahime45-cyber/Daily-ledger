@@ -1,4 +1,11 @@
-/** Open shared ledger: no login or access code required. */
-export async function requireAuth(_request: Request): Promise<{ ok: true }> {
-  return { ok: true };
+import { requireIdentity } from "../../cursor/identity";
+
+/** Every /api/* handler requires a verified Cursor viewer. */
+export async function requireAuth(request: Request) {
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) {
+    identity.headers.set("Cache-Control", "private, no-store");
+    return identity;
+  }
+  return identity;
 }
