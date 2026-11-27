@@ -1,6 +1,6 @@
 # Daily Ledger
 
-Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard with full entry and reports access — no in-app access code or role gate. Published as a private Cursor app so only signed-in viewers you allow can use it.
+Mobile-friendly web app to track business income and expenses. Opens straight into a shared dashboard — no role gate and no Cursor sign-in when you share the public unlock link.
 
 ## What it does
 
@@ -15,11 +15,21 @@ Mobile-friendly web app to track business income and expenses. Opens straight in
 
 The interface supports Arabic and English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily, Masrifi, BCI, Click, Sedad, Bim.
 
+## Sharing (Public)
+
+1. Publish the app as **Public**.
+2. Set secret `LEDGER_ACCESS_CODE` to any shared value you choose.
+3. Send people this link (replace with your code):
+
+`https://daily-ledger.apps.grok.bot/?code=YOUR_CODE`
+
+Anyone with that link opens the dashboard directly. No Cursor account, no login screen, no role picker.
+
 ## Data & security
 
 Ledger records live in **Supabase Postgres**. The browser never talks to Supabase directly and never receives project URL or keys.
 
-- API routes require a verified Cursor identity (private/team app sign-in)
+- API routes accept a verified Cursor identity **or** a valid shared-access cookie from `LEDGER_ACCESS_CODE`
 - Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
 - Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
 
@@ -28,6 +38,7 @@ Bind these secrets for the published app:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 - `SUPABASE_DB_PASSWORD`
+- `LEDGER_ACCESS_CODE`
 
 Devices sync by polling the same API every few seconds.
 
@@ -35,7 +46,7 @@ Devices sync by polling the same API every few seconds.
 
 ```bash
 cp .env.example .env.local
-# fill in SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_PASSWORD
+# fill in SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_PASSWORD, LEDGER_ACCESS_CODE
 npm install
 npm run dev
 ```

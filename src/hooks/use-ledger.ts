@@ -29,7 +29,7 @@ const EMPTY: LedgerData = {
 
 const POLL_MS = 8_000;
 
-export function useLedger() {
+export function useLedger(enabled = true) {
   const [ready, setReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [data, setData] = useState<LedgerData>(EMPTY);
@@ -47,6 +47,11 @@ export function useLedger() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setReady(false);
+      return;
+    }
+
     let cancelled = false;
 
     async function boot() {
@@ -83,10 +88,10 @@ export function useLedger() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!enabled || !ready) return;
     const id = window.setInterval(() => {
       void refresh().catch((error) =>
         setSyncError(
@@ -95,7 +100,7 @@ export function useLedger() {
       );
     }, POLL_MS);
     return () => window.clearInterval(id);
-  }, [ready, refresh]);
+  }, [enabled, ready, refresh]);
 
   const addIncome = useCallback(
     async (
