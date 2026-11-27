@@ -16,8 +16,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoneyInput } from "@/components/money-input";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { useLocale } from "@/hooks/use-locale";
-import { formatIQD, formatMonthLabel, todayISO } from "@/lib/format";
-import { filterByDate, filterByMonth, sum } from "@/lib/calculations";
+import {
+  formatDayLabel,
+  formatIQD,
+  formatMonthLabel,
+  todayISO,
+} from "@/lib/format";
+import { filterByDate, sum } from "@/lib/calculations";
 import { COMMON_BANKS, type LedgerData, type PaymentKind } from "@/lib/types";
 
 interface WorkerPanelProps {
@@ -113,16 +118,18 @@ export function WorkerPanel({
         <TabsContent value="income" className="mt-4 space-y-4">
           <IncomeForm onSubmit={onAddIncome} />
           <EntryList
-            title={t("todayTransactions")}
+            title={t("allTransactions")}
             empty={t("noTransactions")}
-            items={filterByDate(data.incomes, today).map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary:
-                item.kind === "cash"
-                  ? t("cash")
-                  : `${t("bankPrefix")}: ${item.bankName}${item.note ? ` — ${item.note}` : ""}`,
-            }))}
+            items={[...data.incomes]
+              .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+              .map((item) => ({
+                id: item.id,
+                primary: formatIQD(item.amount, locale),
+                secondary:
+                  item.kind === "cash"
+                    ? `${formatDayLabel(item.date, locale)} — ${t("cash")}`
+                    : `${formatDayLabel(item.date, locale)} — ${t("bankPrefix")}: ${item.bankName}${item.note ? ` — ${item.note}` : ""}`,
+              }))}
             onRemove={(id) => onRemove("incomes", id)}
           />
         </TabsContent>
@@ -133,13 +140,15 @@ export function WorkerPanel({
             onSubmit={onAddDailyExpense}
           />
           <EntryList
-            title={t("todayDailyExpenses")}
+            title={t("allDailyExpenses")}
             empty={t("noDailyExpenses")}
-            items={filterByDate(data.dailyExpenses, today).map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary: `${item.description} — ${item.location}`,
-            }))}
+            items={[...data.dailyExpenses]
+              .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+              .map((item) => ({
+                id: item.id,
+                primary: formatIQD(item.amount, locale),
+                secondary: `${formatDayLabel(item.date, locale)} — ${item.description} — ${item.location}`,
+              }))}
             onRemove={(id) => onRemove("dailyExpenses", id)}
           />
         </TabsContent>
@@ -154,13 +163,15 @@ export function WorkerPanel({
             onSubmit={onAddMonthlyExpense}
           />
           <EntryList
-            title={t("thisMonthExpenses")}
+            title={t("allMonthlyExpenses")}
             empty={t("noMonthlyExpenses")}
-            items={filterByMonth(data.monthlyExpenses, month).map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary: `${item.description} — ${item.location}`,
-            }))}
+            items={[...data.monthlyExpenses]
+              .sort((a, b) => b.month.localeCompare(a.month) || b.createdAt.localeCompare(a.createdAt))
+              .map((item) => ({
+                id: item.id,
+                primary: formatIQD(item.amount, locale),
+                secondary: `${formatMonthLabel(item.month, locale)} — ${item.description} — ${item.location}`,
+              }))}
             onRemove={(id) => onRemove("monthlyExpenses", id)}
           />
         </TabsContent>
@@ -172,13 +183,15 @@ export function WorkerPanel({
             onSubmit={onAddAliExpense}
           />
           <EntryList
-            title={t("aliTodayExpenses")}
+            title={t("allAliExpenses")}
             empty={t("noAliExpenses")}
-            items={filterByDate(data.aliExpenses, today).map((item) => ({
-              id: item.id,
-              primary: formatIQD(item.amount, locale),
-              secondary: `${item.description} — ${item.location}`,
-            }))}
+            items={[...data.aliExpenses]
+              .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+              .map((item) => ({
+                id: item.id,
+                primary: formatIQD(item.amount, locale),
+                secondary: `${formatDayLabel(item.date, locale)} — ${item.description} — ${item.location}`,
+              }))}
             onRemove={(id) => onRemove("aliExpenses", id)}
           />
         </TabsContent>
@@ -386,7 +399,7 @@ function EntryList({
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-start justify-between gap-3 rounded-xl border border-[#1f6b57]/10 bg-white/85 px-3 py-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#1f6b57]/10 bg-white/85 px-3 py-3"
             >
               <div className="min-w-0">
                 <p className="font-semibold text-[#12352c]">{item.primary}</p>
@@ -396,13 +409,14 @@ function EntryList({
               </div>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
+                variant="outline"
+                size="sm"
                 onClick={() => onRemove(item.id)}
-                className="shrink-0 text-destructive"
+                className="shrink-0 border-destructive/30 bg-white text-destructive hover:bg-destructive/10"
                 aria-label={t("delete")}
               >
                 <Trash2 className="h-4 w-4" />
+                {t("delete")}
               </Button>
             </li>
           ))}

@@ -34,10 +34,16 @@ export function useLedger() {
     setReady(true);
   }, []);
 
-  const persist = useCallback((next: LedgerData) => {
-    setData(next);
-    saveLedger(next);
-  }, []);
+  const updateLedger = useCallback(
+    (updater: (prev: LedgerData) => LedgerData) => {
+      setData((prev) => {
+        const next = updater(prev);
+        saveLedger(next);
+        return next;
+      });
+    },
+    [],
+  );
 
   const setRole = useCallback((next: Role | null) => {
     setRoleState(next);
@@ -55,9 +61,12 @@ export function useLedger() {
         bankName: input.bankName,
         note: input.note,
       };
-      persist({ ...data, incomes: [entry, ...data.incomes] });
+      updateLedger((prev) => ({
+        ...prev,
+        incomes: [entry, ...prev.incomes],
+      }));
     },
-    [data, persist],
+    [updateLedger],
   );
 
   const addDailyExpense = useCallback(
@@ -72,9 +81,12 @@ export function useLedger() {
         description: input.description,
         location: input.location,
       };
-      persist({ ...data, dailyExpenses: [entry, ...data.dailyExpenses] });
+      updateLedger((prev) => ({
+        ...prev,
+        dailyExpenses: [entry, ...prev.dailyExpenses],
+      }));
     },
-    [data, persist],
+    [updateLedger],
   );
 
   const addMonthlyExpense = useCallback(
@@ -91,9 +103,12 @@ export function useLedger() {
         description: input.description,
         location: input.location,
       };
-      persist({ ...data, monthlyExpenses: [entry, ...data.monthlyExpenses] });
+      updateLedger((prev) => ({
+        ...prev,
+        monthlyExpenses: [entry, ...prev.monthlyExpenses],
+      }));
     },
-    [data, persist],
+    [updateLedger],
   );
 
   const addAliExpense = useCallback(
@@ -108,9 +123,12 @@ export function useLedger() {
         description: input.description,
         location: input.location,
       };
-      persist({ ...data, aliExpenses: [entry, ...data.aliExpenses] });
+      updateLedger((prev) => ({
+        ...prev,
+        aliExpenses: [entry, ...prev.aliExpenses],
+      }));
     },
-    [data, persist],
+    [updateLedger],
   );
 
   const removeItem = useCallback(
@@ -118,12 +136,12 @@ export function useLedger() {
       kind: "incomes" | "dailyExpenses" | "monthlyExpenses" | "aliExpenses",
       id: string,
     ) => {
-      persist({
-        ...data,
-        [kind]: data[kind].filter((item) => item.id !== id),
-      });
+      updateLedger((prev) => ({
+        ...prev,
+        [kind]: prev[kind].filter((item) => item.id !== id),
+      }));
     },
-    [data, persist],
+    [updateLedger],
   );
 
   return {
