@@ -11,12 +11,6 @@ import type { Role } from "@/lib/types";
 
 const ROLE_KEY = "ledger-role";
 
-function loadRole(): Role | null {
-  if (typeof window === "undefined") return null;
-  const value = window.localStorage.getItem(ROLE_KEY);
-  return value === "owner" || value === "worker" ? value : null;
-}
-
 function saveRole(role: Role | null) {
   if (typeof window === "undefined") return;
   if (!role) {
@@ -77,7 +71,7 @@ function AppContent() {
 
         if (status.unlocked || !status.configured) {
           setNeedsAccess(false);
-          setRoleState(loadRole());
+          setRoleState(null);
           setBootReady(true);
           return;
         }
@@ -87,7 +81,7 @@ function AppContent() {
       } catch {
         if (!cancelled) {
           setNeedsAccess(false);
-          setRoleState(loadRole());
+          setRoleState(null);
           setBootReady(true);
         }
       }
@@ -111,7 +105,7 @@ function AppContent() {
       window.history.replaceState({}, "", url.pathname + url.search);
     }
     setNeedsAccess(false);
-    setRoleState(loadRole());
+    setRoleState(null);
   }
 
   if (!bootReady || (!needsAccess && !ready)) {
