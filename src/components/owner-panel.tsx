@@ -67,7 +67,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const { t, locale, dir } = useLocale();
   const today = todayISO();
   const month = currentMonthISO();
-  const [view, setView] = useState<OwnerView>("reports");
+  const [view, setView] = useState<OwnerView>("summary");
   const [selectedDay, setSelectedDay] = useState(today);
   const incomeKey = t("chartIncome");
   const profitKey = t("chartProfit");

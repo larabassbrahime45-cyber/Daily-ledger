@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 import {
   ChartColumn,
   Landmark,
+  LayoutDashboard,
   LogOut,
   Menu,
   PieChart,
@@ -84,6 +85,12 @@ export function OwnerDrawer({
           </SheetHeader>
 
           <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-5">
+            <NavItem
+              label={t("navDashboard")}
+              active={view === "summary"}
+              icon={<LayoutDashboard className="h-4 w-4" />}
+              onClick={() => onNavigate("summary")}
+            />
             <NavItem
               label={t("navBanks")}
               active={view === "banks"}
