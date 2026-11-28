@@ -107,6 +107,9 @@ const ar = {
   accessContinue: "متابعة",
   shareLinkRequired: "افتح الرابط الكامل الذي أُرسل إليك",
   shareLinkHint: "الرابط يفتح الداشبورد مباشرة بدون تسجيل Cursor",
+  serverSetupTitle: "إعداد السيرفر ناقص",
+  serverSetupHint:
+    "على Vercel أضف المتغيرات: LEDGER_ACCESS_CODE و SUPABASE_URL و SUPABASE_SECRET_KEY ثم أعد النشر وافتح الرابط مع ?code=الرمز",
   summaryIncomeLines: "تفاصيل المدخول",
   summaryDailyLines: "تفاصيل المصاريف اليومية",
   summaryAliLines: "مصاريف أستاذ عالي (لا تدخل بالحساب)",
@@ -247,6 +250,9 @@ const en: { [K in keyof typeof ar]: string } = {
   accessContinue: "Continue",
   shareLinkRequired: "Open the full link that was shared with you",
   shareLinkHint: "That link opens the dashboard with no Cursor sign-in",
+  serverSetupTitle: "Server setup incomplete",
+  serverSetupHint:
+    "On Vercel add LEDGER_ACCESS_CODE, SUPABASE_URL, and SUPABASE_SECRET_KEY, redeploy, then open /?code=YOUR_CODE",
   summaryIncomeLines: "Income details",
   summaryDailyLines: "Daily expense details",
   summaryAliLines: "Professor Ali expenses (not in calculation)",

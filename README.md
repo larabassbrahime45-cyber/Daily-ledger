@@ -18,13 +18,21 @@ Mobile-friendly ledger inspired by BBVA-style banking UI. Choose Worker (entry) 
 
 The interface supports Arabic and English. Currency is Mauritanian ouguiya (MRU). Banks: Bankily, Masrifi, BCI, Click, Sedad, Bim.
 
-## Sharing (Public)
+## Sharing (Public / Vercel)
 
-1. Set the published app to **Public** in Publish Settings.
-2. Keep secret `LEDGER_ACCESS_CODE` set.
-3. Share: `https://daily-ledger.apps.grok.bot/?code=YOUR_CODE`
+On **Vercel** there is no Cursor login, so the access code is required.
 
-That link unlocks the app without a Cursor account. Opening the bare URL without a valid cookie shows the access-code screen.
+1. In Vercel → Project → **Settings → Environment Variables**, add:
+   - `SUPABASE_URL`
+   - `SUPABASE_SECRET_KEY`
+   - `SUPABASE_DB_PASSWORD`
+   - `LEDGER_ACCESS_CODE` (any shared secret you choose)
+2. Redeploy (env vars apply only after a new deployment).
+3. Open: `https://YOUR-APP.vercel.app/?code=YOUR_CODE`
+
+That link unlocks the app and sets a cookie. Opening the bare URL without a valid cookie shows the access-code screen.
+
+If you see **Sync: Unauthorized** with empty zeros, the API rejected the request because `LEDGER_ACCESS_CODE` is missing or you opened the site without `?code=...`.
 
 ## Data & security
 
@@ -35,7 +43,7 @@ Ledger records live in **Supabase Postgres**. The browser never talks to Supabas
 - Server uses `SUPABASE_URL` + `SUPABASE_SECRET_KEY` only
 - Schema: `supabase/migrations/001_ledger.sql` (RLS on; anon/authenticated revoked)
 
-Bind these secrets:
+Required secrets (Vercel Environment Variables or Cursor app secrets):
 
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`

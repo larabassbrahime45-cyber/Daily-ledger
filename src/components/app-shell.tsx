@@ -20,10 +20,34 @@ function saveRole(role: Role | null) {
   window.localStorage.setItem(ROLE_KEY, role);
 }
 
+function ServerSetupNotice() {
+  const { t } = useLocale();
+  return (
+    <div className="app-bg relative flex min-h-dvh flex-col overflow-hidden px-5 pb-10 pt-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6">
+        <header className="space-y-3 text-center text-white">
+          <p className="font-heading text-5xl font-extrabold tracking-tight">
+            {t("brand")}
+          </p>
+          <h1 className="text-xl font-medium text-[#85c8ff]">
+            {t("serverSetupTitle")}
+          </h1>
+        </header>
+        <div className="rounded-[1.75rem] bg-white p-6 shadow-[0_28px_60px_-28px_rgba(7,14,70,0.55)]">
+          <p className="text-sm leading-relaxed text-[#46536d]">
+            {t("serverSetupHint")}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AppContent() {
   const { t } = useLocale();
   const [bootReady, setBootReady] = useState(false);
   const [needsAccess, setNeedsAccess] = useState(false);
+  const [needsServerSetup, setNeedsServerSetup] = useState(false);
   const [urlCode, setUrlCode] = useState("");
   const [role, setRoleState] = useState<Role | null>(null);
   const {
@@ -35,7 +59,7 @@ function AppContent() {
     addMonthlyExpense,
     addAliExpense,
     removeItem,
-  } = useLedger(bootReady && !needsAccess);
+  } = useLedger(bootReady && !needsAccess && !needsServerSetup);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,17 +93,30 @@ function AppContent() {
 
         if (cancelled) return;
 
-        if (status.unlocked || !status.configured) {
+        // Cursor private/team apps unlock via identity without an access code.
+        if (status.unlocked) {
+          setNeedsServerSetup(false);
           setNeedsAccess(false);
           setRoleState(null);
           setBootReady(true);
           return;
         }
 
+        // On Vercel (no Cursor identity), LEDGER_ACCESS_CODE is required.
+        // Previously !configured skipped the gate and caused Sync: Unauthorized.
+        if (!status.configured) {
+          setNeedsServerSetup(true);
+          setNeedsAccess(false);
+          setBootReady(true);
+          return;
+        }
+
+        setNeedsServerSetup(false);
         setNeedsAccess(true);
         setBootReady(true);
       } catch {
         if (!cancelled) {
+          setNeedsServerSetup(true);
           setNeedsAccess(false);
           setRoleState(null);
           setBootReady(true);
@@ -105,15 +142,20 @@ function AppContent() {
       window.history.replaceState({}, "", url.pathname + url.search);
     }
     setNeedsAccess(false);
+    setNeedsServerSetup(false);
     setRoleState(null);
   }
 
-  if (!bootReady || (!needsAccess && !ready)) {
+  if (!bootReady || (!needsAccess && !needsServerSetup && !ready)) {
     return (
       <div className="app-bg flex min-h-dvh items-center justify-center text-[#8be1e9]">
         {t("loading")}
       </div>
     );
+  }
+
+  if (needsServerSetup) {
+    return <ServerSetupNotice />;
   }
 
   if (needsAccess) {
