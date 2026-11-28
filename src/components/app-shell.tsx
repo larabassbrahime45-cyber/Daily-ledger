@@ -168,9 +168,27 @@ function AppContent() {
   );
 }
 
+function AdalyaSplash() {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setVisible(false), 1700);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div className="adalya-splash" aria-hidden>
+      <p className="adalya-splash-word">Adalya</p>
+    </div>
+  );
+}
+
 export function AppShell() {
   return (
     <LocaleProvider>
+      <AdalyaSplash />
       <AppContent />
     </LocaleProvider>
   );

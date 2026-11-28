@@ -162,6 +162,56 @@
   background: #d9f7fa;
 }
 
+.adalya-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(165deg, #001391 0%, #0a1f9e 46%, #070e46 100%);
+  animation: adalya-splash-fade 1.7s ease forwards;
+}
+
+.adalya-splash-word {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: clamp(4.5rem, 18vw, 7.5rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  animation: adalya-splash-word 1.65s cubic-bezier(0.22, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes adalya-splash-word {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+  }
+  32% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.22) translateY(-42vh);
+  }
+}
+
+@keyframes adalya-splash-fade {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

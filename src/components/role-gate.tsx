@@ -39,9 +39,6 @@ export function RoleGate({ onSelect }: RoleGateProps) {
               <span className="block font-heading text-xl font-semibold text-[#070e46]">
                 {t("worker")}
               </span>
-              <span className="mt-1 block text-sm text-[#46536d]">
-                {t("workerDesc")}
-              </span>
             </span>
           </button>
 
@@ -56,9 +53,6 @@ export function RoleGate({ onSelect }: RoleGateProps) {
             <span className="flex-1">
               <span className="block font-heading text-xl font-semibold">
                 {t("owner")}
-              </span>
-              <span className="mt-1 block text-sm text-[#85c8ff]">
-                {t("ownerDesc")}
               </span>
             </span>
           </button>
