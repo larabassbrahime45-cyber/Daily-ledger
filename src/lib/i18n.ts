@@ -109,6 +109,21 @@ const ar = {
   summaryDailyLines: "تفاصيل المصاريف اليومية",
   summaryAliLines: "مصاريف أستاذ عالي (لا تدخل بالحساب)",
   summaryFileName: "ملخص-اليوم",
+  navBanks: "Bank transactions",
+  navReports: "Financial reports",
+  navExpenses: "Expenses",
+  cashEntered: "مجموع الكاش الذي دخل",
+  cashOnHand: "الكاش الموجود",
+  cashOnHandHint: "الكاش − المصروف اليومي",
+  walletTotal: "المجموع",
+  reportDaily: "يومي",
+  reportMonthly: "شهري",
+  fromDate: "من تاريخ",
+  toDate: "إلى تاريخ",
+  monthlyExpensesTitle: "المصروف الشهري",
+  dailyExpensesTotal: "مجموع المصروف اليومي",
+  aliPageTitle: "السيد عالي",
+  noEntries: "لا يوجد",
 } as const;
 
 const en: { [K in keyof typeof ar]: string } = {
@@ -218,6 +233,21 @@ const en: { [K in keyof typeof ar]: string } = {
   summaryDailyLines: "Daily expense details",
   summaryAliLines: "Professor Ali expenses (not in calculation)",
   summaryFileName: "today-summary",
+  navBanks: "Bank transactions",
+  navReports: "Financial reports",
+  navExpenses: "Expenses",
+  cashEntered: "Cash that came in",
+  cashOnHand: "Cash on hand",
+  cashOnHandHint: "Cash − daily expenses",
+  walletTotal: "Total",
+  reportDaily: "Daily",
+  reportMonthly: "Monthly",
+  fromDate: "From",
+  toDate: "To",
+  monthlyExpensesTitle: "Monthly expenses",
+  dailyExpensesTotal: "Daily expenses total",
+  aliPageTitle: "Mr. Ali",
+  noEntries: "None yet",
 };
 
 export type TranslationKey = keyof typeof ar;

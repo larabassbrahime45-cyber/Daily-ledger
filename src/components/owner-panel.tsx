@@ -16,7 +16,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { OwnerDrawer } from "@/components/owner-drawer";
+import { OwnerDrawer, type OwnerView } from "@/components/owner-drawer";
+import {
+  BankTransactions,
+  ExpensesPage,
+  FinancialReports,
+} from "@/components/owner-pages";
 import { RoleSwitchBar } from "@/components/role-gate";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,6 +70,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const { t, locale, dir } = useLocale();
   const today = todayISO();
   const month = currentMonthISO();
+  const [view, setView] = useState<OwnerView>("summary");
   const [selectedDay, setSelectedDay] = useState(today);
   const incomeKey = t("chartIncome");
   const profitKey = t("chartProfit");
@@ -145,12 +151,20 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         onSwitch={onSwitchRole}
         trailing={
           <OwnerDrawer
+            view={view}
+            onNavigate={setView}
             onDownloadSummary={downloadTodaySummary}
             onSwitchRole={onSwitchRole}
           />
         }
       />
 
+      {view === "banks" ? <BankTransactions data={data} /> : null}
+      {view === "reports" ? <FinancialReports data={data} /> : null}
+      {view === "expenses" ? <ExpensesPage data={data} /> : null}
+
+      {view === "summary" ? (
+      <>
       <section className="animate-fade-up adalya-hero-card rounded-[1.75rem] p-5 text-white">
         <div className="space-y-2">
           <Label htmlFor="owner-day" className="text-sm text-[#85c8ff]">
@@ -384,6 +398,8 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           </>
         )}
       </section>
+      </>
+      ) : null}
     </div>
   );
 }

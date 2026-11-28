@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Download,
   Home,
+  Landmark,
   LogOut,
   MoreVertical,
+  PieChart,
+  Receipt,
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,12 +25,18 @@ import {
 import { useLocale } from "@/hooks/use-locale";
 import { normalizeDateInput, todayISO } from "@/lib/format";
 
+export type OwnerView = "summary" | "banks" | "reports" | "expenses";
+
 interface OwnerDrawerProps {
+  view: OwnerView;
+  onNavigate: (view: OwnerView) => void;
   onDownloadSummary: (date: string) => void;
   onSwitchRole: () => void;
 }
 
 export function OwnerDrawer({
+  view,
+  onNavigate,
   onDownloadSummary,
   onSwitchRole,
 }: OwnerDrawerProps) {
@@ -82,14 +91,30 @@ export function OwnerDrawer({
           </SheetHeader>
 
           <nav className="flex-1 space-y-2 overflow-y-auto px-4 py-5">
-            <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#eaf4ff] px-3 py-3">
-              <span className="text-[15px] font-medium text-[#001391]">
-                {t("todaySummary")}
-              </span>
-              <span className="icon-tile icon-tile-active">
-                <Home className="h-4 w-4" />
-              </span>
-            </div>
+            <SheetClose asChild>
+              <button
+                type="button"
+                onClick={() => onNavigate("summary")}
+                className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left ${
+                  view === "summary" ? "bg-[#eaf4ff]" : "hover:bg-[#f7f8f8]"
+                }`}
+              >
+                <span
+                  className={`text-[15px] font-medium ${
+                    view === "summary" ? "text-[#001391]" : "text-[#070e46]"
+                  }`}
+                >
+                  {t("todaySummary")}
+                </span>
+                <span
+                  className={
+                    view === "summary" ? "icon-tile icon-tile-active" : "icon-tile"
+                  }
+                >
+                  <Home className="h-4 w-4" />
+                </span>
+              </button>
+            </SheetClose>
 
             <div className="space-y-3 rounded-2xl border border-[#e2e6ea] bg-[#f7f8f8] px-3 py-3">
               <div className="space-y-2">
@@ -122,6 +147,25 @@ export function OwnerDrawer({
                 </button>
               </SheetClose>
             </div>
+
+            <NavItem
+              label={t("navBanks")}
+              active={view === "banks"}
+              icon={<Landmark className="h-4 w-4" />}
+              onClick={() => onNavigate("banks")}
+            />
+            <NavItem
+              label={t("navReports")}
+              active={view === "reports"}
+              icon={<PieChart className="h-4 w-4" />}
+              onClick={() => onNavigate("reports")}
+            />
+            <NavItem
+              label={t("navExpenses")}
+              active={view === "expenses"}
+              icon={<Receipt className="h-4 w-4" />}
+              onClick={() => onNavigate("expenses")}
+            />
           </nav>
 
           <div className="space-y-3 border-t border-[#e2e6ea] px-4 py-5">
@@ -143,5 +187,38 @@ export function OwnerDrawer({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function NavItem({
+  label,
+  icon,
+  active,
+  onClick,
+}: {
+  label: string;
+  icon: ReactNode;
+  active?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <SheetClose asChild>
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left ${
+          active ? "bg-[#eaf4ff]" : "hover:bg-[#f7f8f8]"
+        }`}
+      >
+        <span
+          className={`text-[15px] font-medium ${active ? "text-[#001391]" : "text-[#070e46]"}`}
+        >
+          {label}
+        </span>
+        <span className={active ? "icon-tile icon-tile-active" : "icon-tile"}>
+          {icon}
+        </span>
+      </button>
+    </SheetClose>
   );
 }

@@ -1,5 +1,5 @@
 import { BUSINESS_TIMEZONE, todayISO } from "./format";
-import type { LedgerData } from "./types";
+import { COMMON_BANKS, type LedgerData } from "./types";
 
 export interface DaySummary {
   date: string;
@@ -155,5 +155,66 @@ export function getMonthTotals(data: LedgerData, month: string) {
     /** @deprecated use dailyNetProfit — kept for older call sites */
     netProfit: dailyNetProfit,
     finalNetProfit,
+  };
+}
+
+/** All recorded wallet totals. Spending leaves cash only. */
+export function getWalletBalances(data: LedgerData) {
+  const banks = new Map<string, number>();
+  for (const name of COMMON_BANKS) banks.set(name, 0);
+
+  let cashIn = 0;
+  for (const row of data.incomes) {
+    if (row.kind === "cash") {
+      cashIn += row.amount;
+      continue;
+    }
+    const name = row.bankName.trim() || "Bank";
+    banks.set(name, (banks.get(name) ?? 0) + row.amount);
+  }
+
+  const dailyExpenses = sum(data.dailyExpenses.map((e) => e.amount));
+  return {
+    banks: [...banks.entries()].map(([name, total]) => ({ name, total })),
+    cashIn,
+    dailyExpenses,
+    cashRemaining: cashIn - dailyExpenses,
+  };
+}
+
+/** Totals between two calendar dates, inclusive. Monthly rows match any month the range touches. */
+export function getRangeTotals(data: LedgerData, from: string, to: string) {
+  const start = from <= to ? from : to;
+  const end = from <= to ? to : from;
+  const inRange = (date: string) => date >= start && date <= end;
+  const startMonth = start.slice(0, 7);
+  const endMonth = end.slice(0, 7);
+
+  const incomes = data.incomes.filter((i) => inRange(i.date));
+  const dailyExpenses = data.dailyExpenses.filter((e) => inRange(e.date));
+  const aliExpenses = data.aliExpenses.filter((e) => inRange(e.date));
+  const monthlyExpenses = data.monthlyExpenses.filter(
+    (e) => e.month >= startMonth && e.month <= endMonth,
+  );
+
+  const income = sum(incomes.map((i) => i.amount));
+  const daily = sum(dailyExpenses.map((e) => e.amount));
+  const monthly = sum(monthlyExpenses.map((e) => e.amount));
+  const ali = sum(aliExpenses.map((e) => e.amount));
+  const cashIn = sum(
+    incomes.filter((i) => i.kind === "cash").map((i) => i.amount),
+  );
+
+  return {
+    start,
+    end,
+    income,
+    dailyExpenses: daily,
+    monthlyExpenses: monthly,
+    aliExpenses: ali,
+    dailyNetProfit: income - daily,
+    finalNetProfit: income - daily - monthly - ali,
+    cashIn,
+    cashRemaining: cashIn - daily,
   };
 }
