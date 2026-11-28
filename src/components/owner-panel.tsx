@@ -29,10 +29,8 @@ import { Label } from "@/components/ui/label";
 import { useLocale } from "@/hooks/use-locale";
 import {
   filterByDate,
-  getDayCashRemaining,
   getDaySummary,
   getIncomeBySource,
-  getMonthCashRemaining,
   getMonthTotals,
   getRecentDaySummaries,
 } from "@/lib/calculations";
@@ -86,10 +84,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
     () => getDaySummary(data, selectedDay),
     [data, selectedDay],
   );
-  const dayCash = useMemo(
-    () => getDayCashRemaining(data, selectedDay),
-    [data, selectedDay],
-  );
   const dayEntryCount = useMemo(() => {
     return (
       filterByDate(data.incomes, selectedDay).length +
@@ -98,10 +92,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
     );
   }, [data, selectedDay]);
   const monthTotals = useMemo(() => getMonthTotals(data, month), [data, month]);
-  const monthCash = useMemo(
-    () => getMonthCashRemaining(data, month),
-    [data, month],
-  );
   const bySource = useMemo(
     () =>
       getIncomeBySource(data, month, {
@@ -176,16 +166,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           </p>
         </div>
 
-        <div className="mt-5">
-          <p className="text-sm text-[#85c8ff]">{t("cashRemaining")}</p>
-          <p className="font-num mt-1 text-4xl font-semibold tracking-tight">
-            {formatAmountOnly(dayCash.remaining, locale)}
-          </p>
-          <p className="mt-1 text-xs text-[#8be1e9]">
-            {locale === "ar" ? "أوقية" : "MRU"} · {t("cashRemainingHint")}
-          </p>
-        </div>
-
         <div className="mt-5 grid grid-cols-2 gap-3">
           <HeroStat
             label={t("dailyIncome")}
@@ -213,13 +193,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           <p className="font-num mt-1 text-3xl font-semibold text-[#001391]">
             {formatIQD(monthTotals.finalNetProfit, locale)}
           </p>
-        </div>
-        <div className="rounded-2xl border border-[#8be1e9]/60 bg-[#f0fcfd] px-4 py-4">
-          <p className="text-sm text-[#46536d]">{t("cashRemaining")}</p>
-          <p className="font-num mt-1 text-2xl font-semibold text-[#001391]">
-            {formatIQD(monthCash.remaining, locale)}
-          </p>
-          <p className="mt-1 text-xs text-[#46536d]">{t("cashRemainingHint")}</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <MiniStat
