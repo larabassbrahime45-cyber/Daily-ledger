@@ -35,6 +35,7 @@ import {
   formatDayLabel,
   formatIQD,
   normalizeDateInput,
+  previousDayISO,
   todayISO,
 } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
@@ -390,7 +391,13 @@ export function AnalysisPage({ data }: { data: LedgerData }) {
     };
   });
 
-  const latest = chartData[chartData.length - 1];
+  const today = todayISO();
+  const focusDate = data.incomes.some((entry) => entry.date === today)
+    ? today
+    : previousDayISO(today);
+  const latest =
+    chartData.find((day) => day.date === focusDate) ??
+    chartData[chartData.length - 1];
   const tooltipDir = dir === "rtl" ? "rtl" : "ltr";
   const compactAxis = (value: number) =>
     value >= 1_000_000
@@ -408,7 +415,7 @@ export function AnalysisPage({ data }: { data: LedgerData }) {
       <section className="adalya-hero-card rounded-[1.75rem] p-5 text-white">
         <p className="text-sm text-[#85c8ff]">{t("analysisProfit")}</p>
         <p className="font-num mt-1 text-4xl font-semibold">
-          {formatIQD(latestValue(chartData, profitKey), locale)}
+          {formatIQD(Number(latest?.[profitKey] ?? 0), locale)}
         </p>
         <p className="mt-2 text-sm text-[#8be1e9]">
           {latest ? formatDayLabel(latest.date, locale) : ""}
@@ -516,14 +523,6 @@ function formatPercent(value: number | null) {
   const rounded = Math.round(value * 10) / 10;
   const sign = rounded > 0 ? "+" : "";
   return `${sign}${rounded}%`;
-}
-
-function latestValue(
-  rows: Array<Record<string, string | number | null>>,
-  key: string,
-) {
-  const last = rows[rows.length - 1];
-  return Number(last?.[key] ?? 0);
 }
 
 function statementLabels(t: (key: "statementTitle" | "colDate" | "colOperation" | "colAmount" | "totalIn" | "totalOut" | "statementTotal" | "noEntries" | "statementPhone" | "cash" | "bankPrefix" | "income" | "dailyExpenses" | "aliPageTitle" | "monthlyExpensesTitle") => string) {

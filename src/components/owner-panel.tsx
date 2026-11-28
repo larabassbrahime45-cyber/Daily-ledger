@@ -43,6 +43,7 @@ import {
   formatIQD,
   formatMonthLabel,
   normalizeDateInput,
+  previousDayISO,
   todayISO,
 } from "@/lib/format";
 import type { LedgerData } from "@/lib/types";
@@ -68,7 +69,15 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const today = todayISO();
   const month = currentMonthISO();
   const [view, setView] = useState<OwnerView>("summary");
-  const [selectedDay, setSelectedDay] = useState(today);
+  const autoDay = useMemo(
+    () =>
+      data.incomes.some((entry) => entry.date === today)
+        ? today
+        : previousDayISO(today),
+    [data.incomes, today],
+  );
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const selectedDay = pickedDay ?? autoDay;
   const incomeKey = t("chartIncome");
   const profitKey = t("chartProfit");
 
@@ -157,7 +166,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             value={selectedDay}
             onChange={(e) => {
               const next = normalizeDateInput(e.target.value);
-              if (next) setSelectedDay(next);
+              if (next) setPickedDay(next);
             }}
             className="border-white/20 bg-white/10 text-white"
           />

@@ -38,6 +38,16 @@ export function todayISO() {
   }).format(new Date());
 }
 
+/** Previous calendar day for a YYYY-MM-DD business date. */
+export function previousDayISO(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day - 1));
+  const yyyy = date.getUTCFullYear();
+  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(date.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 export function currentMonthISO() {
   return todayISO().slice(0, 7);
 }
