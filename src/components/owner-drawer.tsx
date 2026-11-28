@@ -5,7 +5,7 @@ import {
   ChartColumn,
   Landmark,
   LogOut,
-  MoreVertical,
+  Menu,
   PieChart,
   Receipt,
   Wallet,
@@ -46,7 +46,7 @@ export function OwnerDrawer({
           className="size-10 rounded-2xl border border-[#cad1d8] bg-white text-[#001391] hover:bg-[#eaf4ff]"
           aria-label="Menu"
         >
-          <MoreVertical className="h-5 w-5" />
+          <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
       <SheetContent
