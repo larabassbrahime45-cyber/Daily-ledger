@@ -2,6 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +22,7 @@ import {
   getDayCashRemaining,
   getDaySummary,
   getRangeTotals,
+  getRecentDaySummaries,
   getWalletBalances,
 } from "@/lib/calculations";
 import {
@@ -359,6 +371,159 @@ export function ExpensesPage({ data }: { data: LedgerData }) {
       </section>
     </div>
   );
+}
+
+export function AnalysisPage({ data }: { data: LedgerData }) {
+  const { t, locale, dir } = useLocale();
+  const days = useMemo(() => getRecentDaySummaries(data, 14), [data]);
+  const expenseKey = t("analysisExpenses");
+  const profitKey = t("analysisProfit");
+
+  const chartData = days.map((day, index) => {
+    const previous = index > 0 ? days[index - 1].netProfit : null;
+    return {
+      label: formatDayLabel(day.date, locale),
+      date: day.date,
+      [expenseKey]: day.dailyExpenses,
+      [profitKey]: day.netProfit,
+      change: percentChange(previous, day.netProfit),
+    };
+  });
+
+  const latest = chartData[chartData.length - 1];
+  const tooltipDir = dir === "rtl" ? "rtl" : "ltr";
+  const compactAxis = (value: number) =>
+    value >= 1_000_000
+      ? `${Math.round(value / 1_000_000)}M`
+      : value >= 1000
+        ? `${Math.round(value / 1000)}k`
+        : String(value);
+
+  return (
+    <div className="animate-fade-up space-y-4">
+      <h2 className="font-heading text-xl font-semibold text-[#070e46]">
+        {t("navAnalysis")}
+      </h2>
+
+      <section className="adalya-hero-card rounded-[1.75rem] p-5 text-white">
+        <p className="text-sm text-[#85c8ff]">{t("analysisProfit")}</p>
+        <p className="font-num mt-1 text-4xl font-semibold">
+          {formatIQD(latestValue(chartData, profitKey), locale)}
+        </p>
+        <p className="mt-2 text-sm text-[#8be1e9]">
+          {latest ? formatDayLabel(latest.date, locale) : ""}
+        </p>
+        <div className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2">
+          <span className="text-sm text-[#85c8ff]">{t("profitIncrease")}</span>
+          <span
+            className={`font-num text-lg font-semibold ${
+              (latest?.change ?? 0) < 0 ? "text-rose-200" : "text-[#8be1e9]"
+            }`}
+          >
+            {formatPercent(latest?.change ?? null)}
+          </span>
+        </div>
+      </section>
+
+      <section className="glass-card space-y-3 rounded-[1.5rem] p-4">
+        <h3 className="font-heading text-lg font-semibold text-[#070e46]">
+          {t("analysisExpenses")}
+        </h3>
+        <div className="h-56 w-full" dir="ltr">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#46536d" }} interval="preserveStartEnd" />
+              <YAxis width={42} tick={{ fontSize: 10, fill: "#46536d" }} tickFormatter={compactAxis} />
+              <Tooltip
+                formatter={(value) => formatIQD(Number(value ?? 0), locale)}
+                contentStyle={{
+                  direction: tooltipDir,
+                  borderRadius: 16,
+                  border: "1px solid #cad1d8",
+                }}
+              />
+              <Bar dataKey={expenseKey} fill="#001391" radius={[10, 10, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <section className="glass-card space-y-3 rounded-[1.5rem] p-4">
+        <h3 className="font-heading text-lg font-semibold text-[#070e46]">
+          {t("analysisProfit")}
+        </h3>
+        <div className="h-56 w-full" dir="ltr">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#46536d" }} interval="preserveStartEnd" />
+              <YAxis width={42} tick={{ fontSize: 10, fill: "#46536d" }} tickFormatter={compactAxis} />
+              <Tooltip
+                formatter={(value) => formatIQD(Number(value ?? 0), locale)}
+                contentStyle={{
+                  direction: tooltipDir,
+                  borderRadius: 16,
+                  border: "1px solid #cad1d8",
+                }}
+              />
+              <Area
+                type="monotone"
+                dataKey={profitKey}
+                stroke="#001391"
+                strokeWidth={2.5}
+                fill="#85c8ff"
+                fillOpacity={0.45}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <ul className="space-y-2">
+          {[...chartData].reverse().map((day) => (
+            <li
+              key={day.date}
+              className="flex items-center justify-between gap-3 rounded-xl bg-[#f7f8f8] px-3 py-3"
+            >
+              <div>
+                <p className="text-sm text-[#46536d]">{day.label}</p>
+                <p className="font-num font-semibold text-[#070e46]">
+                  {formatIQD(Number(day[profitKey] ?? 0), locale)}
+                </p>
+              </div>
+              <p
+                className={`font-num text-sm font-semibold ${
+                  (day.change ?? 0) < 0 ? "text-rose-600" : "text-[#0b7a3b]"
+                }`}
+              >
+                {formatPercent(day.change)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function percentChange(previous: number | null, current: number) {
+  if (previous === null) return null;
+  if (previous === 0) return current === 0 ? 0 : current > 0 ? 100 : -100;
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+function formatPercent(value: number | null) {
+  if (value === null) return "—";
+  const rounded = Math.round(value * 10) / 10;
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${rounded}%`;
+}
+
+function latestValue(
+  rows: Array<Record<string, string | number | null>>,
+  key: string,
+) {
+  const last = rows[rows.length - 1];
+  return Number(last?.[key] ?? 0);
 }
 
 function statementLabels(t: (key: "statementTitle" | "colDate" | "colOperation" | "colAmount" | "totalIn" | "totalOut" | "statementTotal" | "noEntries" | "statementPhone" | "cash" | "bankPrefix" | "income" | "dailyExpenses" | "aliPageTitle" | "monthlyExpensesTitle") => string) {

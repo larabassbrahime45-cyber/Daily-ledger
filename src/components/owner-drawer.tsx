@@ -2,6 +2,7 @@
 
 import { type ReactNode } from "react";
 import {
+  ChartColumn,
   Landmark,
   LogOut,
   MoreVertical,
@@ -20,7 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { useLocale } from "@/hooks/use-locale";
 
-export type OwnerView = "summary" | "banks" | "reports" | "expenses";
+export type OwnerView = "summary" | "banks" | "reports" | "analysis" | "expenses";
 
 interface OwnerDrawerProps {
   view: OwnerView;
@@ -94,6 +95,12 @@ export function OwnerDrawer({
               active={view === "reports"}
               icon={<PieChart className="h-4 w-4" />}
               onClick={() => onNavigate("reports")}
+            />
+            <NavItem
+              label={t("navAnalysis")}
+              active={view === "analysis"}
+              icon={<ChartColumn className="h-4 w-4" />}
+              onClick={() => onNavigate("analysis")}
             />
             <NavItem
               label={t("navExpenses")}

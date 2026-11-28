@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { OwnerDrawer, type OwnerView } from "@/components/owner-drawer";
 import {
+  AnalysisPage,
   BankTransactions,
   ExpensesPage,
   FinancialReports,
@@ -140,6 +141,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
 
       {view === "banks" ? <BankTransactions data={data} /> : null}
       {view === "reports" ? <FinancialReports data={data} /> : null}
+      {view === "analysis" ? <AnalysisPage data={data} /> : null}
       {view === "expenses" ? <ExpensesPage data={data} /> : null}
 
       {view === "summary" ? (
