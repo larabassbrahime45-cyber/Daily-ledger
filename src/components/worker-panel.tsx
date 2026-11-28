@@ -5,13 +5,6 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EntryList } from "@/components/entry-list";
 import { MoneyInput } from "@/components/money-input";
@@ -123,7 +116,7 @@ export function WorkerPanel({
         </TabsList>
 
         <TabsContent value="income" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
-          <IncomeForm onSubmit={onAddIncome} />
+          <IncomeTable onSubmit={onAddIncome} />
           <EntryList
             title={t("allTransactions")}
             empty={t("noTransactions")}
@@ -142,17 +135,7 @@ export function WorkerPanel({
         </TabsContent>
 
         <TabsContent value="daily" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
-          <ExpenseForm
-            submitLabel={t("addDailyExpense")}
-            onSubmit={(input) =>
-              onAddDailyExpense({
-                amount: input.amount,
-                description: input.description,
-                location: input.location,
-                date: input.date,
-              })
-            }
-          />
+          <DailyExpenseTable onSubmit={onAddDailyExpense} />
           <EntryList
             title={t("allDailyExpenses")}
             empty={t("noDailyExpenses")}
@@ -229,7 +212,9 @@ export function WorkerPanel({
   );
 }
 
-function IncomeForm({
+const INCOME_ROWS = ["cash", ...COMMON_BANKS] as const;
+
+function IncomeTable({
   onSubmit,
 }: {
   onSubmit: (input: {
@@ -241,41 +226,38 @@ function IncomeForm({
   }) => void | Promise<void>;
 }) {
   const { t } = useLocale();
-  const [amount, setAmount] = useState("");
-  const [kind, setKind] = useState<PaymentKind>("cash");
-  const [bankName, setBankName] = useState("");
-  const [note, setNote] = useState("");
   const [date, setDate] = useState(todayISO());
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const value = Number(amount);
-    const trimmedBank = bankName.trim();
-    if (!value || value <= 0 || !date) return;
-    if (kind === "bank" && !trimmedBank) return;
-
     const safeDate = normalizeDateInput(date);
     if (!safeDate) {
       setError("Invalid date");
       return;
     }
+    const rows = INCOME_ROWS.flatMap((key) => {
+      const amount = Number(amounts[key] ?? "");
+      if (!amount || amount <= 0) return [];
+      return [
+        {
+          amount,
+          kind: (key === "cash" ? "cash" : "bank") as PaymentKind,
+          bankName: key === "cash" ? "" : key,
+          note: "",
+          date: safeDate,
+        },
+      ];
+    });
+    if (rows.length === 0) return;
 
     setSaving(true);
     setError(null);
     try {
-      await onSubmit({
-        amount: value,
-        kind,
-        bankName: kind === "bank" ? trimmedBank : "",
-        note: note.trim(),
-        date: safeDate,
-      });
-      setAmount("");
-      setNote("");
-      setBankName("");
-      setDate(todayISO());
+      for (const row of rows) await onSubmit(row);
+      setAmounts({});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save");
     } finally {
@@ -284,10 +266,7 @@ function IncomeForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4 glass-card rounded-[1.35rem] p-4"
-    >
+    <form onSubmit={handleSubmit} className="space-y-3">
       <h2 className="font-heading text-lg font-semibold text-[#070e46]">
         {t("registerIncome")}
       </h2>
@@ -306,60 +285,186 @@ function IncomeForm({
           className="border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
         />
       </div>
-      <MoneyInput
-        id="income-amount"
-        label={t("amount")}
-        value={amount}
-        onChange={setAmount}
-      />
-      <div className="space-y-2">
-        <Label>{t("paymentMethod")}</Label>
-        <Select
-          value={kind}
-          onValueChange={(v) => setKind(v as PaymentKind)}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={t("choose")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="cash">{t("cash")}</SelectItem>
-            <SelectItem value="bank">{t("bankWallet")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      {kind === "bank" && (
-        <div className="space-y-2">
-          <Label>{t("bankName")}</Label>
-          <Select value={bankName} onValueChange={setBankName}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder={t("chooseBank")} />
-            </SelectTrigger>
-            <SelectContent>
-              {COMMON_BANKS.map((bank) => (
-                <SelectItem key={bank} value={bank}>
-                  {bank}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-      <div className="space-y-2">
-        <Label htmlFor="income-note">{t("noteOptional")}</Label>
-        <Input
-          id="income-note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={t("notePlaceholder")}
-        />
+      <div className="overflow-hidden rounded-2xl border border-[#e2e6ea]">
+        {INCOME_ROWS.map((key) => (
+          <label
+            key={key}
+            className="flex items-center gap-3 border-b border-[#e2e6ea] px-3 py-2 last:border-b-0"
+          >
+            <span className="w-24 shrink-0 text-sm font-medium text-[#070e46]">
+              {key === "cash" ? t("cash") : key}
+            </span>
+            <Input
+              inputMode="numeric"
+              value={amounts[key] ?? ""}
+              onChange={(e) =>
+                setAmounts((prev) => ({
+                  ...prev,
+                  [key]: e.target.value.replace(/[^\d]/g, ""),
+                }))
+              }
+              placeholder="0"
+              className="font-num border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
+            />
+          </label>
+        ))}
       </div>
       <Button
         type="submit"
         disabled={saving}
         className="w-full rounded-2xl bg-[#001391] text-white hover:bg-[#0a1f9e]"
       >
-        <Plus className="ms-1 h-4 w-4" />
-        {saving ? t("loading") : t("addTransaction")}
+        {saving ? t("loading") : t("registerBatch")}
+      </Button>
+    </form>
+  );
+}
+
+function emptyExpenseRow() {
+  return {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    amount: "",
+    description: "",
+    location: "",
+  };
+}
+
+function DailyExpenseTable({
+  onSubmit,
+}: {
+  onSubmit: (input: {
+    amount: number;
+    description: string;
+    location: string;
+    date: string;
+  }) => void | Promise<void>;
+}) {
+  const { t } = useLocale();
+  const [date, setDate] = useState(todayISO());
+  const [rows, setRows] = useState(() => [
+    emptyExpenseRow(),
+    emptyExpenseRow(),
+    emptyExpenseRow(),
+  ]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  function updateRow(
+    id: string,
+    field: "amount" | "description" | "location",
+    value: string,
+  ) {
+    setRows((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+    );
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const safeDate = normalizeDateInput(date);
+    if (!safeDate) {
+      setError("Invalid date");
+      return;
+    }
+    const ready = rows.flatMap((row) => {
+      const amount = Number(row.amount);
+      if (!amount || amount <= 0) return [];
+      return [
+        {
+          id: row.id,
+          amount,
+          description: row.description.trim(),
+          location: row.location.trim(),
+          date: safeDate,
+        },
+      ];
+    });
+    if (ready.length === 0) return;
+
+    setSaving(true);
+    setError(null);
+    try {
+      for (const row of ready) {
+        await onSubmit({
+          amount: row.amount,
+          description: row.description,
+          location: row.location,
+          date: row.date,
+        });
+      }
+      setRows([emptyExpenseRow(), emptyExpenseRow(), emptyExpenseRow()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <h2 className="font-heading text-lg font-semibold text-[#070e46]">
+        {t("dailyExpenses")}
+      </h2>
+      {error ? (
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
+      <div className="space-y-2">
+        <Label htmlFor="daily-date">{t("date")}</Label>
+        <Input
+          id="daily-date"
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
+        />
+      </div>
+      <div className="space-y-2">
+        <div className="grid grid-cols-[1fr_1.2fr_1fr] gap-2 px-1 text-xs text-[#46536d]">
+          <span>{t("amount")}</span>
+          <span>{t("whatFor")}</span>
+          <span>{t("expensePlace")}</span>
+        </div>
+        {rows.map((row) => (
+          <div key={row.id} className="grid grid-cols-[1fr_1.2fr_1fr] gap-2">
+            <Input
+              inputMode="numeric"
+              value={row.amount}
+              onChange={(e) =>
+                updateRow(row.id, "amount", e.target.value.replace(/[^\d]/g, ""))
+              }
+              placeholder="0"
+              className="font-num border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
+            />
+            <Input
+              value={row.description}
+              onChange={(e) => updateRow(row.id, "description", e.target.value)}
+              className="border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
+            />
+            <Input
+              value={row.location}
+              onChange={(e) => updateRow(row.id, "location", e.target.value)}
+              className="border-[#cad1d8] bg-[#f7f8f8] text-[#070e46]"
+            />
+          </div>
+        ))}
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => setRows((prev) => [...prev, emptyExpenseRow()])}
+        className="w-full rounded-2xl border border-[#cad1d8] bg-white text-[#001391]"
+      >
+        <Plus className="h-4 w-4" />
+        {t("addExpenseRow")}
+      </Button>
+      <Button
+        type="submit"
+        disabled={saving}
+        className="w-full rounded-2xl bg-[#001391] text-white hover:bg-[#0a1f9e]"
+      >
+        {saving ? t("loading") : t("registerBatch")}
       </Button>
     </form>
   );
