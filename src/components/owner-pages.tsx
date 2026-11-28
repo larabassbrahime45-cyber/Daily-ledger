@@ -1,15 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLocale } from "@/hooks/use-locale";
 import {
+  filterByDate,
   getDayCashRemaining,
   getDaySummary,
   getRangeTotals,
   getWalletBalances,
 } from "@/lib/calculations";
+import {
+  buildStatementHtml,
+  downloadHtmlFile,
+  type StatementLine,
+} from "@/lib/download-summary";
 import {
   currentMonthISO,
   formatDayLabel,
@@ -17,6 +25,7 @@ import {
   normalizeDateInput,
   todayISO,
 } from "@/lib/format";
+import type { Locale } from "@/lib/i18n";
 import type { LedgerData } from "@/lib/types";
 
 export function BankTransactions({ data }: { data: LedgerData }) {
@@ -140,6 +149,14 @@ export function FinancialReports({ data }: { data: LedgerData }) {
             label={t("cashOnHand")}
             value={formatIQD(dayCash.remaining, locale)}
           />
+          <Button
+            type="button"
+            onClick={() => downloadDailyStatement(data, day, locale, t)}
+            className="h-11 w-full rounded-2xl bg-white text-[#001391] hover:bg-[#eaf4ff]"
+          >
+            <Download className="h-4 w-4" />
+            {t("downloadStatement")}
+          </Button>
         </section>
       ) : (
         <section className="glass-card space-y-4 rounded-[1.75rem] p-5">
@@ -212,6 +229,16 @@ export function FinancialReports({ data }: { data: LedgerData }) {
               value={formatIQD(range.cashRemaining, locale)}
             />
           </div>
+          <Button
+            type="button"
+            onClick={() =>
+              downloadRangeStatement(data, range.start, range.end, locale, t)
+            }
+            className="h-11 w-full rounded-2xl bg-[#001391] text-white hover:bg-[#0a1f9e]"
+          >
+            <Download className="h-4 w-4" />
+            {t("downloadStatement")}
+          </Button>
         </section>
       )}
     </div>
@@ -332,6 +359,116 @@ export function ExpensesPage({ data }: { data: LedgerData }) {
       </section>
     </div>
   );
+}
+
+function statementLabels(t: (key: "statementTitle" | "colDate" | "colOperation" | "colAmount" | "totalIn" | "totalOut" | "statementTotal" | "noEntries" | "statementPhone" | "cash" | "bankPrefix" | "income" | "dailyExpenses" | "aliPageTitle" | "monthlyExpensesTitle") => string) {
+  return {
+    title: t("statementTitle"),
+    date: t("colDate"),
+    operation: t("colOperation"),
+    amount: t("colAmount"),
+    totalIn: t("totalIn"),
+    totalOut: t("totalOut"),
+    total: t("statementTotal"),
+    empty: t("noEntries"),
+    phone: t("statementPhone"),
+    cash: t("cash"),
+    bank: t("bankPrefix"),
+    income: t("income"),
+    daily: t("dailyExpenses"),
+    ali: t("aliPageTitle"),
+    monthly: t("monthlyExpensesTitle"),
+  };
+}
+
+function downloadDailyStatement(
+  data: LedgerData,
+  day: string,
+  locale: Locale,
+  t: Parameters<typeof statementLabels>[0],
+) {
+  const labels = statementLabels(t);
+  const lines: StatementLine[] = [
+    ...filterByDate(data.incomes, day).map((item) => ({
+      description:
+        item.kind === "cash"
+          ? `${labels.income} · ${labels.cash}${item.note ? ` · ${item.note}` : ""}`
+          : `${labels.income} · ${labels.bank} ${item.bankName}${item.note ? ` · ${item.note}` : ""}`,
+      amount: item.amount,
+      direction: "in" as const,
+    })),
+    ...filterByDate(data.dailyExpenses, day).map((item) => ({
+      description: `${labels.daily}${item.description ? ` · ${item.description}` : ""}${item.location ? ` · ${item.location}` : ""}`,
+      amount: item.amount,
+      direction: "out" as const,
+    })),
+    ...filterByDate(data.aliExpenses, day).map((item) => ({
+      description: `${labels.ali}${item.description ? ` · ${item.description}` : ""}${item.location ? ` · ${item.location}` : ""}`,
+      amount: item.amount,
+      direction: "out" as const,
+    })),
+  ];
+  const html = buildStatementHtml({
+    locale,
+    period: `${formatDayLabel(day, locale)} · ${day}`,
+    showDate: false,
+    lines,
+    labels,
+  });
+  downloadHtmlFile(`Adalya-${day}.html`, html);
+}
+
+function downloadRangeStatement(
+  data: LedgerData,
+  from: string,
+  to: string,
+  locale: Locale,
+  t: Parameters<typeof statementLabels>[0],
+) {
+  const labels = statementLabels(t);
+  const startMonth = from.slice(0, 7);
+  const endMonth = to.slice(0, 7);
+  const inRange = (date: string) => date >= from && date <= to;
+  const lines: StatementLine[] = [
+    ...data.incomes.filter((item) => inRange(item.date)).map((item) => ({
+      date: item.date,
+      description:
+        item.kind === "cash"
+          ? `${labels.income} · ${labels.cash}${item.note ? ` · ${item.note}` : ""}`
+          : `${labels.income} · ${labels.bank} ${item.bankName}${item.note ? ` · ${item.note}` : ""}`,
+      amount: item.amount,
+      direction: "in" as const,
+    })),
+    ...data.dailyExpenses.filter((item) => inRange(item.date)).map((item) => ({
+      date: item.date,
+      description: `${labels.daily}${item.description ? ` · ${item.description}` : ""}${item.location ? ` · ${item.location}` : ""}`,
+      amount: item.amount,
+      direction: "out" as const,
+    })),
+    ...data.aliExpenses.filter((item) => inRange(item.date)).map((item) => ({
+      date: item.date,
+      description: `${labels.ali}${item.description ? ` · ${item.description}` : ""}${item.location ? ` · ${item.location}` : ""}`,
+      amount: item.amount,
+      direction: "out" as const,
+    })),
+    ...data.monthlyExpenses
+      .filter((item) => item.month >= startMonth && item.month <= endMonth)
+      .map((item) => ({
+        date: item.month,
+        description: `${labels.monthly}${item.description ? ` · ${item.description}` : ""}${item.location ? ` · ${item.location}` : ""}`,
+        amount: item.amount,
+        direction: "out" as const,
+      })),
+  ].sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+
+  const html = buildStatementHtml({
+    locale,
+    period: `${from} — ${to}`,
+    showDate: true,
+    lines,
+    labels,
+  });
+  downloadHtmlFile(`Adalya-${from}-${to}.html`, html);
 }
 
 function ReportFigure({

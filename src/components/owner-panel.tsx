@@ -36,10 +36,6 @@ import {
   getRecentDaySummaries,
 } from "@/lib/calculations";
 import {
-  buildTodaySummaryText,
-  downloadTextFile,
-} from "@/lib/download-summary";
-import {
   currentMonthISO,
   formatAmountOnly,
   formatDayLabel,
@@ -70,7 +66,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const { t, locale, dir } = useLocale();
   const today = todayISO();
   const month = currentMonthISO();
-  const [view, setView] = useState<OwnerView>("summary");
+  const [view, setView] = useState<OwnerView>("reports");
   const [selectedDay, setSelectedDay] = useState(today);
   const incomeKey = t("chartIncome");
   const profitKey = t("chartProfit");
@@ -128,22 +124,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
     boxShadow: "0 12px 30px -18px rgba(7,14,70,0.35)",
   };
 
-  function downloadTodaySummary(date: string) {
-    const day = normalizeDateInput(date) ?? todayISO();
-    const content = buildTodaySummaryText(data, day, locale, {
-      title: t("downloadTodayTitle"),
-      income: t("dailyIncome"),
-      dailyExpenses: t("dailyExpenses"),
-      netProfit: t("dailyNetProfit"),
-      incomeLines: t("summaryIncomeLines"),
-      dailyLines: t("summaryDailyLines"),
-      aliLines: t("summaryAliLines"),
-      cash: t("cash"),
-      bank: t("bankPrefix"),
-    });
-    downloadTextFile(`${t("summaryFileName")}-${day}.txt`, content);
-  }
-
   return (
     <div className="app-bg-light mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-4 pb-10 pt-6">
       <RoleSwitchBar
@@ -153,7 +133,6 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
           <OwnerDrawer
             view={view}
             onNavigate={setView}
-            onDownloadSummary={downloadTodaySummary}
             onSwitchRole={onSwitchRole}
           />
         }

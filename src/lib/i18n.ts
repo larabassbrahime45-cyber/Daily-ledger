@@ -124,6 +124,15 @@ const ar = {
   dailyExpensesTotal: "مجموع المصروف اليومي",
   aliPageTitle: "السيد عالي",
   noEntries: "لا يوجد",
+  downloadStatement: "تحميل الكشف",
+  statementTitle: "كشف حساب",
+  colDate: "التاريخ",
+  colOperation: "العملية",
+  colAmount: "المبلغ",
+  totalIn: "مجموع الداخل",
+  totalOut: "مجموع الخارج",
+  statementTotal: "المجموع",
+  statementPhone: "+222 3433847",
 } as const;
 
 const en: { [K in keyof typeof ar]: string } = {
@@ -248,6 +257,15 @@ const en: { [K in keyof typeof ar]: string } = {
   dailyExpensesTotal: "Daily expenses total",
   aliPageTitle: "Mr. Ali",
   noEntries: "None yet",
+  downloadStatement: "Download statement",
+  statementTitle: "Account statement",
+  colDate: "Date",
+  colOperation: "Transaction",
+  colAmount: "Amount",
+  totalIn: "Total in",
+  totalOut: "Total out",
+  statementTotal: "Total",
+  statementPhone: "+222 3433847",
 };
 
 export type TranslationKey = keyof typeof ar;
