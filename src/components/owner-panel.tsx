@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useRef, useMemo, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -33,6 +34,7 @@ import {
   getIncomeBySource,
   getMonthTotals,
   getRecentDaySummaries,
+  ledgerMonths,
 } from "@/lib/calculations";
 import {
   currentMonthISO,
@@ -65,7 +67,17 @@ interface OwnerPanelProps {
 export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
   const { t, locale, dir } = useLocale();
   const today = todayISO();
-  const month = currentMonthISO();
+  const currentMonth = currentMonthISO();
+  const months = useMemo(
+    () => ledgerMonths(data, currentMonth),
+    [data, currentMonth],
+  );
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
+  const month =
+    pickedMonth && months.includes(pickedMonth) ? pickedMonth : currentMonth;
+  const monthIndex = Math.max(0, months.indexOf(month));
+  const canOlder = monthIndex > 0;
+  const canNewer = monthIndex < months.length - 1;
   const [view, setView] = useState<OwnerView>("summary");
   const autoDay = useMemo(
     () =>
@@ -184,10 +196,19 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
         </div>
       </section>
 
-      <section className="animate-fade-up-delay space-y-3 glass-card rounded-[1.5rem] p-4">
-        <h2 className="font-heading text-lg font-semibold text-[#070e46]">
-          {t("monthSummary")} {formatMonthLabel(month, locale)}
-        </h2>
+      <MonthSummary
+        title={`${t("monthSummary")} ${formatMonthLabel(month, locale)}`}
+        canOlder={canOlder}
+        canNewer={canNewer}
+        previousLabel={t("previousMonth")}
+        nextLabel={t("nextMonth")}
+        hint={canOlder ? t("swipeMonthHint") : ""}
+        onOlder={() => setPickedMonth(months[monthIndex - 1])}
+        onNewer={() => {
+          const next = months[monthIndex + 1];
+          setPickedMonth(next === currentMonth ? null : next);
+        }}
+      >
         <div className="rounded-2xl border border-[#85c8ff]/50 bg-[#eaf4ff] px-4 py-4">
           <p className="text-sm text-[#46536d]">{t("finalNetProfit")}</p>
           <p className="font-num mt-1 text-3xl font-semibold text-[#001391]">
@@ -217,7 +238,7 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
             className="col-span-2"
           />
         </div>
-      </section>
+      </MonthSummary>
 
       <section className="animate-fade-up-delay2 space-y-3 glass-card rounded-[1.5rem] p-4">
         <h2 className="font-heading text-lg font-semibold text-[#070e46]">
@@ -364,6 +385,116 @@ export function OwnerPanel({ data, onSwitchRole }: OwnerPanelProps) {
       </>
       ) : null}
     </div>
+  );
+}
+
+function MonthSummary({
+  title,
+  canOlder,
+  canNewer,
+  previousLabel,
+  nextLabel,
+  hint,
+  onOlder,
+  onNewer,
+  children,
+}: {
+  title: string;
+  canOlder: boolean;
+  canNewer: boolean;
+  previousLabel: string;
+  nextLabel: string;
+  hint: string;
+  onOlder: () => void;
+  onNewer: () => void;
+  children: ReactNode;
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const [dragX, setDragX] = useState(0);
+
+  function begin(x: number, y: number) {
+    start.current = { x, y };
+    setDragX(0);
+    const move = (event: PointerEvent) => {
+      if (!start.current) return;
+      const dx = event.clientX - start.current.x;
+      const dy = event.clientY - start.current.y;
+      if (Math.abs(dx) <= Math.abs(dy)) return;
+      const atEdge = (dx < 0 && !canOlder) || (dx > 0 && !canNewer);
+      setDragX(atEdge ? dx * 0.25 : dx);
+    };
+    const detach = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+    };
+    const cancel = () => {
+      start.current = null;
+      setDragX(0);
+      detach();
+    };
+    const finish = (event: PointerEvent) => {
+      const origin = start.current;
+      start.current = null;
+      setDragX(0);
+      detach();
+      if (!origin) return;
+      const dx = event.clientX - origin.x;
+      const dy = event.clientY - origin.y;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+      if (dx < 0) onOlder();
+      else onNewer();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+  }
+
+  return (
+    <section
+      className="animate-fade-up-delay space-y-3 glass-card touch-pan-y overflow-hidden rounded-[1.5rem] p-4"
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        if ((event.target as HTMLElement).closest("button")) return;
+        begin(event.clientX, event.clientY);
+      }}
+    >
+      <div
+        className="space-y-3"
+        style={{
+          transform: dragX === 0 ? undefined : `translateX(${dragX}px)`,
+          transition: dragX === 0 ? "transform 180ms ease" : undefined,
+        }}
+      >
+        <div className="flex items-center gap-2" dir="ltr">
+          <button
+            type="button"
+            aria-label={previousLabel}
+            disabled={!canOlder}
+            onClick={onOlder}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#001391] disabled:text-[#adb8c2]"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h2 className="min-w-0 flex-1 text-center font-heading text-lg font-semibold text-[#070e46]">
+            {title}
+          </h2>
+          <button
+            type="button"
+            aria-label={nextLabel}
+            disabled={!canNewer}
+            onClick={onNewer}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#001391] disabled:text-[#adb8c2]"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+        {hint ? (
+          <p className="text-center text-xs text-[#46536d]">{hint}</p>
+        ) : null}
+        {children}
+      </div>
+    </section>
   );
 }
 

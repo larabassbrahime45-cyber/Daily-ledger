@@ -1,4 +1,4 @@
-import { BUSINESS_TIMEZONE, todayISO } from "./format";
+import { BUSINESS_TIMEZONE, shiftMonth, todayISO } from "./format";
 import { COMMON_BANKS, type LedgerData } from "./types";
 
 export interface DaySummary {
@@ -16,6 +16,29 @@ export function sum(values: number[]) {
 
 export function filterByDate<T extends { date: string }>(items: T[], date: string) {
   return items.filter((item) => item.date === date);
+}
+
+/** Months from the earliest ledger entry through `latest`, including empty months in between. */
+export function ledgerMonths(data: LedgerData, latest: string) {
+  const found: string[] = [];
+  const push = (value?: string) => {
+    if (value && /^\d{4}-\d{2}$/.test(value)) found.push(value);
+  };
+  for (const item of data.incomes) push(item.date.slice(0, 7));
+  for (const item of data.dailyExpenses) push(item.date.slice(0, 7));
+  for (const item of data.monthlyExpenses) push(item.month);
+  for (const item of data.aliExpenses) push(item.date.slice(0, 7));
+
+  const earliest = found.length > 0 ? found.sort()[0] : latest;
+  const start = earliest < latest ? earliest : latest;
+  const months: string[] = [];
+  let cursor = start;
+  for (let i = 0; i < 240 && cursor <= latest; i += 1) {
+    months.push(cursor);
+    cursor = shiftMonth(cursor, 1);
+  }
+  if (!months.includes(latest)) months.push(latest);
+  return months;
 }
 
 export function filterByMonth<T extends { date?: string; month?: string }>(

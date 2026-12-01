@@ -52,6 +52,15 @@ export function currentMonthISO() {
   return todayISO().slice(0, 7);
 }
 
+/** Move a YYYY-MM value by a number of calendar months. */
+export function shiftMonth(month: string, delta: number) {
+  const [year, monthIndex] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthIndex - 1 + delta, 1));
+  const yyyy = date.getUTCFullYear();
+  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `${yyyy}-${mm}`;
+}
+
 /** Normalize a date-input value to YYYY-MM-DD (reject empty/invalid). */
 export function normalizeDateInput(value: string): string | null {
   const trimmed = value.trim();
