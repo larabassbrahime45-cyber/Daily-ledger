@@ -123,3 +123,68 @@ export function markSchemaEnsured() {
   ensured = true;
   lastFailure = null;
 }
+
+const MONTHLY_DATE_COLUMN_SQL = `
+alter table public.monthly_expenses add column if not exists date date;
+create index if not exists monthly_expenses_date_idx on public.monthly_expenses (date desc);
+`;
+
+/** Add the exact-day column even after an earlier fetch marked the schema ready. */
+export async function ensureMonthlyDateColumn(): Promise<{ ok: boolean; error?: string }> {
+  const password = process.env.SUPABASE_DB_PASSWORD?.trim() ?? "";
+  const ref = projectRefFromSupabaseUrl(process.env.SUPABASE_URL ?? "");
+  if (!password || !ref) {
+    return { ok: false, error: "Database password or URL is not configured" };
+  }
+
+  const attempts = (
+    workingConnectionString
+      ? [workingConnectionString, ...connectionAttempts(ref, password)]
+      : connectionAttempts(ref, password)
+  ).slice(0, 6);
+
+  let lastError = "Could not add the monthly expense date column";
+  for (let i = 0; i < attempts.length; i += 3) {
+    const batch = attempts.slice(i, i + 3);
+    const results = await Promise.all(
+      batch.map(async (connectionString) => {
+        const client = new pg.Client({
+          connectionString,
+          ssl: { rejectUnauthorized: true },
+          connectionTimeoutMillis: 5_000,
+        });
+        try {
+          await client.connect();
+          await client.query(MONTHLY_DATE_COLUMN_SQL);
+          try {
+            await client.query("notify pgrst, 'reload schema'");
+          } catch {
+            /* Column exists; a cache reload failure is handled by the insert retry. */
+          }
+          return { ok: true as const, connectionString };
+        } catch (error) {
+          return {
+            ok: false as const,
+            error: errorMessage(error, lastError),
+          };
+        } finally {
+          try {
+            await client.end();
+          } catch {
+            /* ignore */
+          }
+        }
+      }),
+    );
+    const winner = results.find((result) => result.ok);
+    if (winner && winner.ok) {
+      workingConnectionString = winner.connectionString;
+      return { ok: true };
+    }
+    for (const result of results) {
+      if (!result.ok && result.error) lastError = result.error;
+    }
+  }
+
+  return { ok: false, error: lastError };
+}

@@ -49,9 +49,9 @@ export function filterByMonth<T extends { date?: string; month?: string }>(
   month: string,
 ) {
   return items.filter((item) => {
-    if (item.month) return item.month === month;
-    if (item.date) return item.date.startsWith(month);
-    return false;
+    if (item.date?.startsWith(month)) return true;
+    if (!item.month) return false;
+    return item.month === month || item.month.startsWith(`${month}-`);
   });
 }
 
@@ -159,7 +159,9 @@ export function getIncomeBySource(
 export function getMonthTotals(data: LedgerData, month: string) {
   const incomes = filterByMonth(data.incomes, month);
   const dailyExpenses = filterByMonth(data.dailyExpenses, month);
-  const monthlyExpenses = data.monthlyExpenses.filter((e) => e.month === month);
+  const monthlyExpenses = data.monthlyExpenses.filter((e) =>
+    (e.date ?? e.month).startsWith(month),
+  );
   const aliExpenses = filterByMonth(data.aliExpenses, month);
 
   const income = sum(incomes.map((i) => i.amount));
