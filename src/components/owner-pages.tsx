@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import {
   Area,
   AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -21,9 +24,11 @@ import {
   filterByDate,
   getDayCashRemaining,
   getDaySummary,
+  getMonthTotals,
   getRangeTotals,
   getRecentDaySummaries,
   getWalletBalances,
+  ledgerMonths,
   monthlyExpenseInRange,
 } from "@/lib/calculations";
 import {
@@ -416,6 +421,8 @@ export function AnalysisPage({ data }: { data: LedgerData }) {
         {t("navAnalysis")}
       </h2>
 
+      <MonthSpendCharts data={data} />
+
       <section className="adalya-hero-card rounded-[1.75rem] p-5 text-white">
         <p className="text-sm text-[#85c8ff]">{t("analysisProfit")}</p>
         <p className="font-num mt-1 text-4xl font-semibold">
@@ -512,6 +519,277 @@ export function AnalysisPage({ data }: { data: LedgerData }) {
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+const SPEND_COLORS = {
+  daily: "#001391",
+  monthly: "#85c8ff",
+  ali: "#ffb56b",
+} as const;
+
+function shareOf(part: number, income: number) {
+  if (income <= 0) return null;
+  return (part / income) * 100;
+}
+
+function formatShare(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return "—";
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded}%`;
+}
+
+function MonthSpendCharts({ data }: { data: LedgerData }) {
+  const { t, locale, dir } = useLocale();
+  const currentMonth = currentMonthISO();
+  const months = useMemo(
+    () => ledgerMonths(data, currentMonth),
+    [data, currentMonth],
+  );
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
+  const month =
+    pickedMonth && months.includes(pickedMonth) ? pickedMonth : currentMonth;
+  const monthIndex = Math.max(0, months.indexOf(month));
+  const canOlder = monthIndex > 0;
+  const canNewer = monthIndex < months.length - 1;
+  const totals = useMemo(() => getMonthTotals(data, month), [data, month]);
+
+  const spent = totals.dailyExpenses + totals.monthlyExpenses + totals.aliExpenses;
+  const spentShare = shareOf(spent, totals.income);
+  const rows = [
+    {
+      key: "daily",
+      name: t("dailyExpensesShort"),
+      short: t("analysisDailyShort"),
+      amount: totals.dailyExpenses,
+      share: shareOf(totals.dailyExpenses, totals.income),
+      color: SPEND_COLORS.daily,
+    },
+    {
+      key: "monthly",
+      name: t("monthlyExpensesShort"),
+      short: t("analysisMonthlyShort"),
+      amount: totals.monthlyExpenses,
+      share: shareOf(totals.monthlyExpenses, totals.income),
+      color: SPEND_COLORS.monthly,
+    },
+    {
+      key: "ali",
+      name: t("aliExpenses"),
+      short: t("analysisAliShort"),
+      amount: totals.aliExpenses,
+      share: shareOf(totals.aliExpenses, totals.income),
+      color: SPEND_COLORS.ali,
+    },
+  ];
+  const slices = rows.filter((row) => row.amount > 0);
+  const flow = [
+    { name: t("analysisInShort"), amount: totals.income, fill: "#001391" },
+    { name: t("analysisDailyShort"), amount: totals.dailyExpenses, fill: SPEND_COLORS.daily },
+    {
+      name: t("analysisMonthlyShort"),
+      amount: totals.monthlyExpenses,
+      fill: SPEND_COLORS.monthly,
+    },
+    { name: t("analysisAliShort"), amount: totals.aliExpenses, fill: SPEND_COLORS.ali },
+    {
+      name: t("analysisRemaining"),
+      amount: totals.finalNetProfit,
+      fill: totals.finalNetProfit < 0 ? "#e11d48" : "#88e783",
+    },
+  ];
+  const tooltipDir = dir === "rtl" ? "rtl" : "ltr";
+
+  return (
+    <>
+      <div className="flex items-center gap-2" dir="ltr">
+        <button
+          type="button"
+          aria-label={t("previousMonth")}
+          disabled={!canOlder}
+          onClick={() => setPickedMonth(months[monthIndex - 1])}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#001391] disabled:text-[#adb8c2]"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <p className="min-w-0 flex-1 text-center font-heading text-lg font-semibold text-[#070e46]">
+          {formatMonthLabel(month, locale)}
+        </p>
+        <button
+          type="button"
+          aria-label={t("nextMonth")}
+          disabled={!canNewer}
+          onClick={() => {
+            const next = months[monthIndex + 1];
+            setPickedMonth(next === currentMonth ? null : next);
+          }}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#001391] disabled:text-[#adb8c2]"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+
+      <section className="glass-card space-y-4 rounded-[1.5rem] p-4">
+        <div>
+          <h3 className="font-heading text-lg font-semibold text-[#070e46]">
+            {t("analysisSpendTitle")}
+          </h3>
+          <p
+            className={`font-num mt-1 text-3xl font-semibold ${
+              spentShare !== null && spentShare > 100
+                ? "text-rose-600"
+                : "text-[#001391]"
+            }`}
+          >
+            {formatShare(spentShare)}
+          </p>
+          <p className="text-sm text-[#46536d]">
+            {t("analysisTotalOut")} · {formatIQD(spent, locale)} {t("analysisOfIncome")}
+          </p>
+          {totals.income <= 0 ? (
+            <p className="mt-2 text-sm text-[#46536d]">{t("analysisNoIncomeShare")}</p>
+          ) : null}
+          {spentShare !== null && spentShare > 100 ? (
+            <p className="mt-2 text-sm font-medium text-rose-600">
+              {t("analysisOverIncome")}
+            </p>
+          ) : null}
+        </div>
+
+        {slices.length > 0 ? (
+          <div className="relative h-56 w-full" dir="ltr">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={slices}
+                  dataKey="amount"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={58}
+                  outerRadius={84}
+                  paddingAngle={3}
+                >
+                  {slices.map((slice) => (
+                    <Cell key={slice.key} fill={slice.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value, _name, item) => {
+                    const amount = Number(value ?? 0);
+                    const share = shareOf(amount, totals.income);
+                    return [`${formatIQD(amount, locale)} · ${formatShare(share)}`, item?.payload?.name ?? ""];
+                  }}
+                  contentStyle={{
+                    direction: tooltipDir,
+                    borderRadius: 16,
+                    border: "1px solid #cad1d8",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        ) : null}
+
+        <ul className="space-y-2">
+          {rows.map((row) => (
+            <li
+              key={row.key}
+              className="flex items-center justify-between gap-3 rounded-xl bg-[#f7f8f8] px-3 py-3"
+            >
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-sm text-[#46536d]">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ background: row.color }}
+                  />
+                  {row.name}
+                </p>
+                <p className="font-num mt-1 font-semibold text-[#070e46]">
+                  {formatIQD(row.amount, locale)}
+                </p>
+              </div>
+              <p className="font-num text-lg font-semibold text-[#001391]">
+                {formatShare(row.share)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="glass-card space-y-4 rounded-[1.5rem] p-4">
+        <h3 className="font-heading text-lg font-semibold text-[#070e46]">
+          {t("analysisFlowTitle")}
+        </h3>
+        <div className="grid grid-cols-3 gap-2">
+          <FlowStat label={t("income")} value={formatIQD(totals.income, locale)} />
+          <FlowStat label={t("analysisTotalOut")} value={formatIQD(spent, locale)} />
+          <FlowStat
+            label={t("analysisRemaining")}
+            value={formatIQD(totals.finalNetProfit, locale)}
+            tone={totals.finalNetProfit < 0 ? "bad" : "good"}
+          />
+        </div>
+        <div className="h-64 w-full" dir="ltr">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={flow}
+              layout="vertical"
+              margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e6ea" horizontal={false} />
+              <XAxis
+                type="number"
+                tick={{ fontSize: 10, fill: "#46536d" }}
+                tickFormatter={(value) =>
+                  Math.abs(value) >= 1000
+                    ? `${Math.round(value / 1000)}k`
+                    : String(value)
+                }
+              />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={72}
+                tick={{ fontSize: 11, fill: "#46536d" }}
+              />
+              <Tooltip
+                formatter={(value) => formatIQD(Number(value ?? 0), locale)}
+                contentStyle={{
+                  direction: tooltipDir,
+                  borderRadius: 16,
+                  border: "1px solid #cad1d8",
+                }}
+              />
+              <Bar dataKey="amount" radius={[0, 10, 10, 0]} barSize={18}>
+                {flow.map((item) => (
+                  <Cell key={item.name} fill={item.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function FlowStat({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  tone?: "neutral" | "good" | "bad";
+}) {
+  const color =
+    tone === "bad" ? "text-rose-600" : tone === "good" ? "text-[#0b7a3b]" : "text-[#070e46]";
+  return (
+    <div className="rounded-2xl bg-[#f7f8f8] px-2 py-3">
+      <p className="text-[11px] text-[#46536d]">{label}</p>
+      <p className={`font-num mt-1 text-sm font-semibold ${color}`}>{value}</p>
     </div>
   );
 }
