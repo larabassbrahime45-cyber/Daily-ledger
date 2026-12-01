@@ -26,7 +26,10 @@ export function ledgerMonths(data: LedgerData, latest: string) {
   };
   for (const item of data.incomes) push(item.date.slice(0, 7));
   for (const item of data.dailyExpenses) push(item.date.slice(0, 7));
-  for (const item of data.monthlyExpenses) push(item.month);
+  for (const item of data.monthlyExpenses) {
+    push(item.date?.slice(0, 7));
+    push(item.month);
+  }
   for (const item of data.aliExpenses) push(item.date.slice(0, 7));
 
   const earliest = found.length > 0 ? found.sort()[0] : latest;
@@ -205,19 +208,31 @@ export function getWalletBalances(data: LedgerData) {
   };
 }
 
-/** Totals between two calendar dates, inclusive. Monthly rows match any month the range touches. */
+/** A dated monthly expense matches the exact days. Older month-only rows match any range that touches that month. */
+export function monthlyExpenseInRange(
+  item: { month: string; date?: string },
+  start: string,
+  end: string,
+) {
+  if (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+    return item.date >= start && item.date <= end;
+  }
+  const startMonth = start.slice(0, 7);
+  const endMonth = end.slice(0, 7);
+  return item.month >= startMonth && item.month <= endMonth;
+}
+
+/** Totals between two calendar dates, inclusive. */
 export function getRangeTotals(data: LedgerData, from: string, to: string) {
   const start = from <= to ? from : to;
   const end = from <= to ? to : from;
   const inRange = (date: string) => date >= start && date <= end;
-  const startMonth = start.slice(0, 7);
-  const endMonth = end.slice(0, 7);
 
   const incomes = data.incomes.filter((i) => inRange(i.date));
   const dailyExpenses = data.dailyExpenses.filter((e) => inRange(e.date));
   const aliExpenses = data.aliExpenses.filter((e) => inRange(e.date));
-  const monthlyExpenses = data.monthlyExpenses.filter(
-    (e) => e.month >= startMonth && e.month <= endMonth,
+  const monthlyExpenses = data.monthlyExpenses.filter((e) =>
+    monthlyExpenseInRange(e, start, end),
   );
 
   const income = sum(incomes.map((i) => i.amount));

@@ -44,6 +44,11 @@ async function applyWith(connectionString: string) {
   try {
     await client.connect();
     await client.query(LEDGER_SCHEMA_SQL);
+    try {
+      await client.query("notify pgrst, 'reload schema'");
+    } catch {
+      /* The column is already applied; a reload failure should not block saves. */
+    }
     return { ok: true as const };
   } catch (error) {
     return {

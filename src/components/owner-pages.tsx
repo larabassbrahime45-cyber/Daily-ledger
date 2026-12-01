@@ -24,6 +24,7 @@ import {
   getRangeTotals,
   getRecentDaySummaries,
   getWalletBalances,
+  monthlyExpenseInRange,
 } from "@/lib/calculations";
 import {
   buildStatementHtml,
@@ -34,6 +35,7 @@ import {
   currentMonthISO,
   formatDayLabel,
   formatIQD,
+  formatMonthLabel,
   normalizeDateInput,
   previousDayISO,
   todayISO,
@@ -265,7 +267,7 @@ export function ExpensesPage({ data }: { data: LedgerData }) {
   const aliTotal = data.aliExpenses.reduce((n, e) => n + e.amount, 0);
 
   const monthly = [...data.monthlyExpenses].sort((a, b) =>
-    b.month.localeCompare(a.month),
+    (b.date ?? b.month).localeCompare(a.date ?? a.month),
   );
   const ali = [...data.aliExpenses].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -298,7 +300,9 @@ export function ExpensesPage({ data }: { data: LedgerData }) {
                     {formatIQD(item.amount, locale)}
                   </p>
                   <p className="truncate text-sm text-[#46536d]">
-                    {item.month}
+                    {item.date
+                      ? formatDayLabel(item.date, locale)
+                      : formatMonthLabel(item.month, locale)}
                     {item.description ? ` — ${item.description}` : ""}
                     {item.location ? ` — ${item.location}` : ""}
                   </p>
@@ -590,8 +594,6 @@ function downloadRangeStatement(
   t: Parameters<typeof statementLabels>[0],
 ) {
   const labels = statementLabels(t);
-  const startMonth = from.slice(0, 7);
-  const endMonth = to.slice(0, 7);
   const inRange = (date: string) => date >= from && date <= to;
   const lines: StatementLine[] = [
     ...data.incomes.filter((item) => inRange(item.date)).map((item) => ({
@@ -616,9 +618,9 @@ function downloadRangeStatement(
       direction: "out" as const,
     })),
     ...data.monthlyExpenses
-      .filter((item) => item.month >= startMonth && item.month <= endMonth)
+      .filter((item) => monthlyExpenseInRange(item, from, to))
       .map((item) => ({
-        date: item.month,
+        date: item.date ?? item.month,
         description: `${labels.monthly}${item.description ? ` · ${item.description}` : ""}${item.location ? ` · ${item.location}` : ""}`,
         amount: item.amount,
         direction: "out" as const,

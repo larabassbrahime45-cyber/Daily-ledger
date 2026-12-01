@@ -35,11 +35,28 @@ type ExpenseRow = {
 type MonthlyRow = {
   id: string;
   month: string;
+  date?: string | null;
   amount: number | string;
   description: string;
   location: string;
   created_at: string;
 };
+
+function monthlyFromRow(row: MonthlyRow): MonthlyExpense {
+  const date =
+    row.date && /^\d{4}-\d{2}-\d{2}/.test(row.date)
+      ? row.date.slice(0, 10)
+      : undefined;
+  return {
+    id: row.id,
+    month: row.month || date?.slice(0, 7) || "",
+    date,
+    amount: num(row.amount),
+    description: row.description ?? "",
+    location: row.location ?? "",
+    createdAt: row.created_at,
+  };
+}
 
 function num(value: number | string) {
   return typeof value === "number" ? value : Number(value);
@@ -87,14 +104,7 @@ export async function fetchLedgerServer(): Promise<LedgerData> {
         createdAt: row.created_at,
       })) ?? [],
     monthlyExpenses:
-      (monthly.data as MonthlyRow[] | null)?.map((row) => ({
-        id: row.id,
-        month: row.month,
-        amount: num(row.amount),
-        description: row.description ?? "",
-        location: row.location ?? "",
-        createdAt: row.created_at,
-      })) ?? [],
+      (monthly.data as MonthlyRow[] | null)?.map(monthlyFromRow) ?? [],
     aliExpenses:
       (ali.data as ExpenseRow[] | null)?.map((row) => ({
         id: row.id,
@@ -176,7 +186,8 @@ export async function insertMonthlyServer(
     .from("monthly_expenses")
     .insert({
       id: entry.id,
-      month: entry.month,
+      month: entry.date ? entry.date.slice(0, 7) : entry.month,
+      date: entry.date ?? null,
       amount: entry.amount,
       description: entry.description,
       location: entry.location,
@@ -185,15 +196,7 @@ export async function insertMonthlyServer(
     .select("*")
     .single();
   if (error) throwQueryError(error);
-  const row = data as MonthlyRow;
-  return {
-    id: row.id,
-    month: row.month,
-    amount: num(row.amount),
-    description: row.description ?? "",
-    location: row.location ?? "",
-    createdAt: row.created_at,
-  } satisfies MonthlyExpense;
+  return monthlyFromRow(data as MonthlyRow);
 }
 
 export async function insertAliServer(

@@ -41,6 +41,7 @@ interface WorkerPanelProps {
     description: string;
     location: string;
     month: string;
+    date: string;
   }) => void | Promise<void>;
   onAddAliExpense: (input: {
     amount: number;
@@ -65,7 +66,6 @@ export function WorkerPanel({
 }: WorkerPanelProps) {
   const { t, locale } = useLocale();
   const today = todayISO();
-  const month = today.slice(0, 7);
 
   const todaySummary = useMemo(() => getDaySummary(data, today), [data, today]);
 
@@ -152,17 +152,16 @@ export function WorkerPanel({
 
         <TabsContent value="monthly" className="mt-4 space-y-4 rounded-[1.5rem] border border-[#e2e6ea] bg-white p-4 shadow-[0_16px_36px_-28px_rgba(7,14,70,0.3)]">
           <p className="rounded-2xl bg-[#eaf4ff] px-3 py-2 text-sm text-[#001391]">
-            {t("monthlyNotePrefix")} {formatMonthLabel(month, locale)}{" "}
-            {t("monthlyNoteSuffix")}
+            {t("monthlyDateNote")}
           </p>
           <ExpenseForm
             submitLabel={t("addMonthlyExpense")}
-            mode="month"
             onSubmit={(input) =>
               onAddMonthlyExpense({
                 amount: input.amount,
                 description: input.description,
                 location: input.location,
+                date: input.date,
                 month: input.date.slice(0, 7),
               })
             }
@@ -171,11 +170,15 @@ export function WorkerPanel({
             title={t("allMonthlyExpenses")}
             empty={t("noMonthlyExpenses")}
             items={[...data.monthlyExpenses]
-              .sort((a, b) => b.month.localeCompare(a.month) || b.createdAt.localeCompare(a.createdAt))
+              .sort(
+                (a, b) =>
+                  (b.date ?? b.month).localeCompare(a.date ?? a.month) ||
+                  b.createdAt.localeCompare(a.createdAt),
+              )
               .map((item) => ({
                 id: item.id,
                 primary: formatIQD(item.amount, locale),
-                secondary: `${formatMonthLabel(item.month, locale)} — ${item.description} — ${item.location}`,
+                secondary: `${item.date ? formatDayLabel(item.date, locale) : formatMonthLabel(item.month, locale)} — ${item.description} — ${item.location}`,
               }))}
             onRemove={(id) => onRemove("monthlyExpenses", id)}
           />

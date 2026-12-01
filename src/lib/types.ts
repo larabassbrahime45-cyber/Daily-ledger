@@ -23,7 +23,10 @@ export interface DailyExpense {
 
 export interface MonthlyExpense {
   id: string;
+  /** YYYY-MM, derived from `date` when the exact day is known. */
   month: string;
+  /** Exact day, YYYY-MM-DD. Older rows may only have `month`. */
+  date?: string;
   amount: number;
   description: string;
   location: string;

@@ -108,7 +108,8 @@ export async function POST(request: Request) {
     for (const e of local.monthlyExpenses ?? []) {
       await insertMonthlyServer({
         id: e.id,
-        month: e.month,
+        month: e.date ? e.date.slice(0, 7) : e.month,
+        date: e.date,
         amount: e.amount,
         description: e.description,
         location: e.location,

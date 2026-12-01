@@ -148,10 +148,13 @@ export function useLedger(enabled = true) {
     async (
       input: Omit<MonthlyExpense, "id" | "createdAt" | "month"> & {
         month?: string;
+        date?: string;
       },
     ) => {
+      const date = input.date;
       const created = await apiInsertMonthly({
-        month: input.month ?? currentMonthISO(),
+        month: date ? date.slice(0, 7) : (input.month ?? currentMonthISO()),
+        date,
         amount: input.amount,
         description: input.description,
         location: input.location,

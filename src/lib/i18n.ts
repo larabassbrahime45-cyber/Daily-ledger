@@ -59,6 +59,8 @@ const ar = {
   noDailyExpenses: "لا توجد مصاريف يومية",
   monthlyNotePrefix: "مصاريف",
   monthlyNoteSuffix: "تُخصم من الربح النهائي عند المالك",
+  monthlyDateNote:
+    "اختر التاريخ باليوم. يُحسب المصروف في شهر ذلك التاريخ ويُخصم من الربح النهائي.",
   dayPicker: "اليوم المعروض",
   entriesThisDay: "عدد العمليات هذا اليوم",
   todayNetShort: "صافي اليوم",
@@ -202,6 +204,8 @@ const en: { [K in keyof typeof ar]: string } = {
   noDailyExpenses: "No daily expenses yet",
   monthlyNotePrefix: "Expenses for",
   monthlyNoteSuffix: "are deducted from final net profit on the Owner view",
+  monthlyDateNote:
+    "Pick the exact date. It counts in that month and is deducted from final net profit.",
   dayPicker: "Day shown",
   entriesThisDay: "Entries this day",
   todayNetShort: "Today's net",

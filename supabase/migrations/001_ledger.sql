@@ -42,7 +42,10 @@ create table if not exists public.ali_expenses (
 
 create index if not exists incomes_date_idx on public.incomes (date desc);
 create index if not exists daily_expenses_date_idx on public.daily_expenses (date desc);
+alter table public.monthly_expenses add column if not exists date date;
+
 create index if not exists monthly_expenses_month_idx on public.monthly_expenses (month desc);
+create index if not exists monthly_expenses_date_idx on public.monthly_expenses (date desc);
 create index if not exists ali_expenses_date_idx on public.ali_expenses (date desc);
 
 alter table public.incomes enable row level security;
